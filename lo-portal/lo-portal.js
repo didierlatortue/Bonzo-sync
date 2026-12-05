@@ -169,7 +169,7 @@ export function mountLoPortal(app, deps) {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
           UNIQUE (mode, email))`);
         await pool.query("ALTER TABLE lo_users ADD COLUMN IF NOT EXISTS initial_paid_at TIMESTAMPTZ");
-        for (const col of ["nmls_id TEXT", "address TEXT", "entity_ein TEXT", "remote_address TEXT", "states TEXT", "docs_required BOOLEAN NOT NULL DEFAULT FALSE"]) {
+        for (const col of ["nmls_id TEXT", "address TEXT", "entity_ein TEXT", "remote_address TEXT", "states TEXT", "docs_required BOOLEAN NOT NULL DEFAULT FALSE", "demo BOOLEAN NOT NULL DEFAULT FALSE"]) {
           await pool.query("ALTER TABLE lo_users ADD COLUMN IF NOT EXISTS " + col);
         }
         await pool.query(`CREATE TABLE IF NOT EXISTS lo_invites (
@@ -186,6 +186,7 @@ export function mountLoPortal(app, deps) {
           lo_user_id BIGINT,
           link TEXT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+        await pool.query("ALTER TABLE lo_invites ADD COLUMN IF NOT EXISTS demo BOOLEAN NOT NULL DEFAULT FALSE");
         await pool.query(`CREATE TABLE IF NOT EXISTS lo_sessions (
           token_hash TEXT PRIMARY KEY,
           lo_user_id BIGINT NOT NULL,
@@ -477,6 +478,7 @@ export function mountLoPortal(app, deps) {
       items: [describePrice(setup, "setup"), describePrice(sub, "subscription")].filter(Boolean),
       agreement: { version: AGREEMENT_VERSION, text: LO_AGREEMENT_TEXT },
       mode: stripeMode(),
+      demo: !!inv.demo,
     });
   }));
 
@@ -515,7 +517,7 @@ export function mountLoPortal(app, deps) {
     if (!claim.rows[0]) throw Object.assign(new Error("This registration link has already been used."), { status: 410 });
 
     try {
-      const cust = await stripe("POST", "/customers", {
+      const cust = inv.demo ? { id: null } : await stripe("POST", "/customers", {
         email,
         name: first + " " + last,
         phone,
@@ -525,15 +527,15 @@ export function mountLoPortal(app, deps) {
       const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
       const { rows } = await pool.query(
         `INSERT INTO lo_users(mode,email,password_hash,first_name,last_name,phone,setup_price_id,sub_price_id,stripe_customer_id,
-           agreement_version,agreement_accepted_at,agreement_ip,agreement_ua,invite_token_hash,nmls_id,address,entity_ein,remote_address,states,docs_required)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now(),$11,$12,$13,$14,$15,$16,$17,$18,TRUE) RETURNING *`,
-        [stripeMode(), email, await hashPassword(b.password), first, last, phone, inv.setup_price_id, inv.sub_price_id, cust.id, AGREEMENT_VERSION, ip, ua, inv.token_hash, nmls, address, entity || null, remote, states || null]
+           agreement_version,agreement_accepted_at,agreement_ip,agreement_ua,invite_token_hash,nmls_id,address,entity_ein,remote_address,states,docs_required,demo)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now(),$11,$12,$13,$14,$15,$16,$17,$18,TRUE,$19) RETURNING *`,
+        [stripeMode(), email, await hashPassword(b.password), first, last, phone, inv.setup_price_id, inv.sub_price_id, cust.id, AGREEMENT_VERSION, ip, ua, inv.token_hash, nmls, address, entity || null, remote, states || null, !!inv.demo]
       );
       const u = rows[0];
       await pool.query("UPDATE lo_invites SET lo_user_id=$2 WHERE token_hash=$1", [inv.token_hash, u.id]);
-      await stripe("POST", "/customers/" + cust.id, { metadata: { lo_user_id: String(u.id) } });
+      if (cust.id) await stripe("POST", "/customers/" + cust.id, { metadata: { lo_user_id: String(u.id) } });
       const token = await createSession(u.id);
-      notifyOwner("New LO registered: " + first + " " + last, ["Name: " + first + " " + last, "Email: " + email, "Phone: " + phone, "NMLS: " + nmls, "Agreement accepted: v" + AGREEMENT_VERSION, "Next step for them: read and sign documents, upload W-9, then payment."]);
+      if (!inv.demo) notifyOwner("New LO registered: " + first + " " + last, ["Name: " + first + " " + last, "Email: " + email, "Phone: " + phone, "NMLS: " + nmls, "Agreement accepted: v" + AGREEMENT_VERSION, "Next step for them: read and sign documents, upload W-9, then payment."]);
       res.json({ ok: true, token });
     } catch (e) {
       await pool.query("UPDATE lo_invites SET used_at=NULL, lo_user_id=NULL WHERE token_hash=$1", [inv.token_hash]).catch(() => {});
@@ -641,6 +643,7 @@ export function mountLoPortal(app, deps) {
     res.json({
       ok: true,
       mode: stripeMode(),
+      demo: !!u.demo,
       docs: { required: !!u.docs_required, complete: docsSt.complete, signed: docsSt.signed, w9: docsSt.w9, total: SIGN_KEYS.length },
       profile: { first_name: u.first_name, last_name: u.last_name, email: u.email, phone: u.phone, member_since: u.created_at },
       plan: {
@@ -665,6 +668,7 @@ export function mountLoPortal(app, deps) {
   // ---------- checkout (initial payment) ----------
   app.post("/lo-portal/checkout", requireUser(async (req, res, u) => {
     u = await syncUser(u);
+    if (u.demo) return res.status(400).json({ ok: false, error: "Demo accounts do not take payment." });
     if (!needsPayment(u)) return res.status(400).json({ ok: false, error: "Your account is already paid." });
     if (u.docs_required && !(await ctxSign.docsStatus(u.id)).complete) return res.status(400).json({ ok: false, error: "Sign all documents and upload your W-9 before payment." });
     const { setup, sub } = await validatePrices(u.setup_price_id, u.sub_price_id);
@@ -938,7 +942,7 @@ export function mountLoPortal(app, deps) {
     const prices = await stripe("GET", "/prices", { active: true, limit: 100, expand: ["data.product"] });
     const list = (prices.data || []).filter((p) => p.product && p.product.active !== false).map((p) => describePrice(p, p.type === "recurring" ? "subscription" : "setup"));
     const invites = (await pool.query("SELECT token_hint,email,note,setup_price_id,sub_price_id,expires_at,used_at,revoked_at,lo_user_id,link,created_at FROM lo_invites WHERE mode=$1 ORDER BY created_at DESC LIMIT 100", [stripeMode()])).rows;
-    const users = (await pool.query("SELECT id,email,first_name,last_name,phone,setup_price_id,sub_price_id,subscription_status,setup_paid_at,current_period_end,cancel_at,cancel_requested_at,agreement_version,agreement_accepted_at,disabled,created_at,nmls_id,address,entity_ein,remote_address,states,docs_required FROM lo_users WHERE mode=$1 ORDER BY created_at DESC", [stripeMode()])).rows;
+    const users = (await pool.query("SELECT id,email,first_name,last_name,phone,setup_price_id,sub_price_id,subscription_status,setup_paid_at,current_period_end,cancel_at,cancel_requested_at,agreement_version,agreement_accepted_at,disabled,created_at,demo,nmls_id,address,entity_ein,remote_address,states,docs_required FROM lo_users WHERE mode=$1 ORDER BY created_at DESC", [stripeMode()])).rows;
     const wh = await webhookSecret();
     res.json({ ok: true, mode: stripeMode(), portal_url: portalUrl(), webhook_connected: !!wh, publishable_key_set: !!process.env.STRIPE_PUBLISHABLE_KEY, email_configured: mailConfigured(), prices: list, invites, users });
   }));
@@ -949,6 +953,7 @@ export function mountLoPortal(app, deps) {
     const subId = String(b.sub_price_id || "").trim() || null;
     await validatePrices(setupId, subId);
     const email = b.email ? normEmail(b.email) : null;
+    const demo = b.demo === true;
     const days = Math.min(Math.max(parseInt(b.expires_days || INVITE_DAYS_DEFAULT, 10) || INVITE_DAYS_DEFAULT, 1), 60);
     const tok = randToken(24);
     const u = new URL(portalUrl());
@@ -956,8 +961,8 @@ export function mountLoPortal(app, deps) {
     const link = u.toString();
     const pool = await db();
     await pool.query(
-      "INSERT INTO lo_invites(token_hash,mode,token_hint,email,note,setup_price_id,sub_price_id,expires_at,link) VALUES($1,$2,$3,$4,$5,$6,$7, now() + ($8 || ' days')::interval, $9)",
-      [sha256(tok), stripeMode(), tok.slice(0, 6), email, String(b.note || "").slice(0, 200) || null, setupId, subId, String(days), link]
+      "INSERT INTO lo_invites(token_hash,mode,token_hint,email,note,setup_price_id,sub_price_id,expires_at,link,demo) VALUES($1,$2,$3,$4,$5,$6,$7, now() + ($8 || ' days')::interval, $9, $10)",
+      [sha256(tok), stripeMode(), tok.slice(0, 6), email, String(b.note || "").slice(0, 200) || null, setupId, subId, String(days), link, demo]
     );
     res.json({ ok: true, link, expires_days: days });
   }));

@@ -203,7 +203,7 @@ export function mountLoSign(ctx) {
     const c = await userContext(u);
     const st = await status(u.id);
     res.json({
-      ok: true, version: DOC_VERSION, tier: c.full ? "Full" : "Basic", consent_text: CONSENT_TEXT, status: st,
+      ok: true, demo: !!u.demo, version: DOC_VERSION, tier: c.full ? "Full" : "Basic", consent_text: CONSENT_TEXT, status: st,
       profile: { name: c.name, nmls: c.nmls, address: c.address, remote: c.remote },
       docs: SIGN_KEYS.map((k) => mergeDoc(k, c)),
       attest_items: mergeDoc("10", c).blocks.filter((b) => b.t === "p" && b.text.startsWith("☐")).map((b) => b.text.slice(1).trim()),
@@ -260,7 +260,7 @@ export function mountLoSign(ctx) {
       }
       await client.query("COMMIT");
     } catch (e) { await client.query("ROLLBACK").catch(() => {}); throw e; } finally { client.release(); }
-    notifyOwner("LO signed documents: " + base.name, ["Email: " + u.email, "NMLS: " + base.nmls, "Tier: " + (base.full ? "Full" : "Basic"), "Documents signed: " + SIGN_KEYS.join(", "), "IP: " + ip, "Next: W-9 upload, then payment."]);
+    if (!u.demo) notifyOwner("LO signed documents: " + base.name, ["Email: " + u.email, "NMLS: " + base.nmls, "Tier: " + (base.full ? "Full" : "Basic"), "Documents signed: " + SIGN_KEYS.join(", "), "IP: " + ip, "Next: W-9 upload, then payment."]);
     res.json({ ok: true });
   }));
 
@@ -273,7 +273,7 @@ export function mountLoSign(ctx) {
     if (data.length < 1000 || data.length > 4 * 1024 * 1024 || data.slice(0, 5).toString("latin1") !== "%PDF-") throw Object.assign(new Error("Upload your completed, signed W-9 as a PDF (4 MB or less)."), { status: 400 });
     await pool.query("INSERT INTO lo_w9(lo_user_id,mode,filename,pdf,ip) VALUES($1,$2,$3,$4,$5) ON CONFLICT (lo_user_id) DO UPDATE SET pdf=EXCLUDED.pdf, filename=EXCLUDED.filename, uploaded_at=now(), ip=EXCLUDED.ip",
       [u.id, ctx.stripeMode(), String(b.filename || "w9.pdf").slice(0, 120), data, ipOf(req)]);
-    notifyOwner("LO uploaded W-9: " + u.first_name + " " + u.last_name, ["Email: " + u.email, "Next: payment."]);
+    if (!u.demo) notifyOwner("LO uploaded W-9: " + u.first_name + " " + u.last_name, ["Email: " + u.email, "Next: payment."]);
     res.json({ ok: true });
   }));
 

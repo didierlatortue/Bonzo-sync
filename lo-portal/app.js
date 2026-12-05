@@ -229,7 +229,7 @@
         btn, err
       ]);
       if (inv.email) { f.email.readOnly = true; }
-      shell([h("div", { class: "lp-card" }, [h("h1", { text: "Welcome to Turtur Home Loans" }), h("p", { text: "Create your loan officer account. Next you will read and sign your documents and upload your W-9. Payment comes last." }),
+      shell([inv.demo ? h("div", { class: "lp-test", text: "DEMO — nothing is charged and no billing account is created. Your signed documents here are practice copies." }) : null, h("div", { class: "lp-card" }, [h("h1", { text: "Welcome to Turtur Home Loans" }), h("p", { text: "Create your loan officer account. Next you will read and sign your documents and upload your W-9. Payment comes last." }),
         h("h2", { text: "Your plan" }), itemsList(inv.items)]), h("div", { class: "lp-card" }, [h("h2", { text: "Your details" }), form])]);
     }).catch(function (e) {
       shell(h("div", { class: "lp-card" }, [h("h1", { text: "Registration link problem" }), errBox(e.message), h("button", { class: "lp-btn lp-sec", onclick: function () { cleanUrl(["invite"]); viewLogin(); }, text: "Go to log in" })]));
@@ -237,6 +237,7 @@
   }
 
   function statusBadge(me) {
+    if (me.demo) return h("span", { class: "lp-badge b-warn", text: "Demo account" });
     if (me.plan.needs_payment) return h("span", { class: "lp-badge b-warn", text: "Payment needed" });
     if (me.plan.payment_pending) return h("span", { class: "lp-badge b-warn", text: "Payment processing" });
     var s = me.subscription;
@@ -258,6 +259,13 @@
         me.plan.payment_pending ? h("p", { class: "lp-muted", text: "Your first payment is processing. Bank (ACH) payments can take up to 4 business days to clear." }) : null]));
 
       if (me.docs && me.docs.required && !me.docs.complete) return viewDocs(msg);
+      if (me.demo) {
+        parts.unshift(h("div", { class: "lp-test", text: "DEMO — nothing is charged and no billing account is created. Your signed documents here are practice copies." }));
+        parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Payment step (demo)" }), itemsList(me.plan.items),
+          h("p", { class: "lp-muted", style: "margin-top:12px", text: "A real loan officer would enter card or bank details here through Stripe. This is a demo link, so the payment form is not shown and nothing is charged." })]));
+        shell(parts, { loggedIn: true });
+        return;
+      }
       if (me.plan.needs_payment) {
         var box = h("div", { class: "lp-checkout" });
         parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Complete your payment" }), itemsList(me.plan.items.filter(function (i) { return !(i.kind === "setup" && me.plan.setup_paid_at); })),
@@ -377,6 +385,7 @@
     loading("Loading your documents…");
     api("GET", "/docs").then(function (d) {
       var parts = [];
+      if (d.demo) parts.push(h("div", { class: "lp-test", text: "DEMO — nothing is charged and no billing account is created. Your signed documents here are practice copies." }));
       if (msg) parts.push(h("div", { class: "lp-okmsg", text: msg }));
       var allSigned = d.docs.every(function (x) { return d.status.signed.indexOf(x.key) !== -1; });
       var hdr = h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("div", {}, [h("h1", { text: "Your documents" }),
@@ -399,7 +408,7 @@
           var rd = new FileReader();
           rd.onload = function () {
             var b64 = String(rd.result).split(",")[1] || "";
-            api("POST", "/docs/w9", { filename: f.name, data: b64 }).then(function () { viewAccount("Documents and W-9 received. One step left: payment."); })
+            api("POST", "/docs/w9", { filename: f.name, data: b64 }).then(function () { viewAccount(d.demo ? "Documents and W-9 received. This is the end of the demo." : "Documents and W-9 received. One step left: payment."); })
               .catch(function (e) { err2.appendChild(errBox(e.message)); busy(up, false, "Upload W-9 and continue"); });
           };
           rd.readAsDataURL(f);
