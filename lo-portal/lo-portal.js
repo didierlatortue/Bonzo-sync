@@ -19,7 +19,7 @@
 import express from "express";
 import crypto from "crypto";
 import fetch from "node-fetch";
-import { mountLoSign, SIGN_KEYS } from "./lo-sign.js";
+import { mountLoSign, SIGN_KEYS, listDocs } from "./lo-sign.js";
 
 const STRIPE_API_VERSION = "2024-06-20";
 const AGREEMENT_VERSION = "2026-10-07";
@@ -644,7 +644,7 @@ export function mountLoPortal(app, deps) {
       ok: true,
       mode: stripeMode(),
       demo: !!u.demo,
-      docs: { required: !!u.docs_required, complete: docsSt.complete, signed: docsSt.signed, w9: docsSt.w9, total: SIGN_KEYS.length },
+      docs: { required: !!u.docs_required, complete: docsSt.complete, signed: docsSt.signed, w9: docsSt.w9, total: SIGN_KEYS.length, files: listDocs().filter((x) => docsSt.signed.includes(x.key) && u.docs_required) },
       profile: { first_name: u.first_name, last_name: u.last_name, email: u.email, phone: u.phone, member_since: u.created_at },
       plan: {
         items: [describePrice(setup, "setup"), describePrice(subPrice, "subscription")].filter(Boolean),

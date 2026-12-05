@@ -215,7 +215,7 @@
         api("POST", "/register", {
           invite: inviteTok, first_name: f.first.value, last_name: f.last.value, email: f.email.value, phone: f.phone.value,
           password: f.password.value, nmls_id: f.nmls.value, address: f.address.value, entity_ein: f.entity.value, remote_address: f.remote.value, states: f.states.value, agree: true, agreement_version: inv.agreement.version
-        }).then(function (j) { setTok(j.token); cleanUrl(["invite"]); viewAccount(); })
+        }).then(function (j) { setDemoPaid(false); setTok(j.token); cleanUrl(["invite"]); viewAccount(); })
           .catch(function (e2) { err.appendChild(errBox(e2.message)); busy(btn, false, "Create account & continue to documents"); });
       } }, [
         h("div", { class: "lp-row" }, [field("first", "First name", "text", "given-name"), field("last", "Last name", "text", "family-name")]),
@@ -259,13 +259,7 @@
         me.plan.payment_pending ? h("p", { class: "lp-muted", text: "Your first payment is processing. Bank (ACH) payments can take up to 4 business days to clear." }) : null]));
 
       if (me.docs && me.docs.required && !me.docs.complete) return viewDocs(msg);
-      if (me.demo) {
-        parts.unshift(h("div", { class: "lp-test", text: "DEMO — nothing is charged and no billing account is created. Your signed documents here are practice copies." }));
-        parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Payment step (demo)" }), itemsList(me.plan.items),
-          h("p", { class: "lp-muted", style: "margin-top:12px", text: "A real loan officer would enter card or bank details here through Stripe. This is a demo link, so the payment form is not shown and nothing is charged." })]));
-        shell(parts, { loggedIn: true });
-        return;
-      }
+      if (me.demo) return demoPaid() ? viewDemoAccount(me, msg) : viewDemoPay(me);
       if (me.plan.needs_payment) {
         var box = h("div", { class: "lp-checkout" });
         parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Complete your payment" }), itemsList(me.plan.items.filter(function (i) { return !(i.kind === "setup" && me.plan.setup_paid_at); })),
@@ -340,6 +334,7 @@
         confirmBox.appendChild(yes); confirmBox.appendChild(no);
         acct.appendChild(h("div", {}, [cBtn])); acct.appendChild(confirmBox);
       }
+      var dcard = docsCard(me); if (dcard) parts.push(dcard);
       parts.push(acct);
       shell(parts, { loggedIn: true });
     }).catch(function (e) {
@@ -350,7 +345,55 @@
 
   function logout() {
     destroyCheckout();
+    setDemoPaid(false);
     api("POST", "/logout").catch(function () {}).then(function () { setTok(null); viewLogin("You are logged out."); });
+  }
+
+
+  // ---------- signed documents card + demo payment pages ----------
+  function docsCard(me) {
+    var files = (me.docs && me.docs.files) || [];
+    if (!files.length) return null;
+    var c = h("div", { class: "lp-card" }, [h("h2", { text: "Signed documents" }), h("p", { class: "lp-muted", text: "Your signed copies, with the signature record." })]);
+    files.forEach(function (x) { c.appendChild(h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: x.title }), h("button", { class: "lp-link", type: "button", text: "View signed PDF", onclick: function () { openPdf("/docs/" + x.key + "/pdf"); } })])])); });
+    if (me.docs.w9) c.appendChild(h("p", { class: "lp-muted", style: "margin-top:10px", text: "W-9 on file." }));
+    return c;
+  }
+  var DEMO_KEY = "thl_demo_paid";
+  function demoPaid() { try { return localStorage.getItem(DEMO_KEY) === "1"; } catch (e) { return !!window.__demoPaid; } }
+  function setDemoPaid(v) { window.__demoPaid = v; try { v ? localStorage.setItem(DEMO_KEY, "1") : localStorage.removeItem(DEMO_KEY); } catch (e) {} }
+  function demoBanner() { return h("div", { class: "lp-test", text: "DEMO — sample screens only. Nothing here is charged or sent to a payment processor." }); }
+  function demoTotal(me) { var t = 0; me.plan.items.forEach(function (i) { t += Number(i.amount || 0); }); return t; }
+
+  function viewDemoPay(me) {
+    var err = h("div");
+    function inp(id, label, ph, extra) { return h("div", {}, [h("label", { for: "lp-" + id, text: label }), h("input", Object.assign({ type: "text", id: "lp-" + id, placeholder: ph, autocomplete: "off" }, extra || {}))]); }
+    var btn = h("button", { class: "lp-btn", type: "button", text: "Pay " + money(demoTotal(me)) + " (demo)" });
+    btn.addEventListener("click", function () { setDemoPaid(true); viewAccount("Demo payment received. Welcome aboard!"); });
+    shell([demoBanner(), h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("div", {}, [h("h1", { text: "Complete your payment" }), h("p", { class: "lp-muted", text: "Step 3 of 3 (demo)" })]), h("button", { class: "lp-btn lp-sec", text: "Log out", onclick: logout })]),
+      itemsList(me.plan.items),
+      h("p", { class: "lp-muted", style: "margin-top:12px", text: "On a real account this form is Stripe's secure payment form. These fields are a stand-in and are not sent anywhere." }),
+      inp("demo-name", "Name on card", "Jane Smith"), inp("demo-card", "Card number", "4242 4242 4242 4242"),
+      h("div", { class: "lp-row" }, [inp("demo-exp", "Expiration", "MM / YY"), inp("demo-cvc", "CVC", "123")]), btn, err])], { loggedIn: true });
+  }
+
+  function viewDemoAccount(me, msg) {
+    var sub = me.plan.items.filter(function (i) { return i.kind === "subscription"; })[0];
+    var setup = me.plan.items.filter(function (i) { return i.kind === "setup"; })[0];
+    var today = new Date(), next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    var rows = [h("tr", {}, [h("td", { text: dateStr(today) }), h("td", { text: "DEMO-0001" }), h("td", { text: money(demoTotal(me)) }), h("td", { text: "Paid" }), h("td", {}, [])])];
+    var parts = [demoBanner()];
+    if (msg) parts.push(h("div", { class: "lp-okmsg", text: msg }));
+    parts.push(h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("div", {}, [h("h1", { text: "Hi " + me.profile.first_name }), h("p", {}, [h("span", { class: "lp-badge b-ok", text: "Active (demo)" })])]), h("button", { class: "lp-btn lp-sec", text: "Log out", onclick: logout })])]));
+    parts.push(h("div", { class: "lp-grid" }, [
+      h("div", { class: "lp-card" }, [h("h2", { text: "Subscription" }), sub ? h("p", {}, [h("span", { class: "lp-big", text: money(sub.amount, sub.currency) }), h("span", { class: "lp-muted", text: " / month — " + sub.name })]) : null,
+        h("p", { text: "Next charge: " + (sub ? money(sub.amount, sub.currency) : "") + " on " + dateStr(next) + "." }), setup ? h("p", { class: "lp-muted", text: "Setup fee paid " + dateStr(today) + "." }) : null]),
+      h("div", { class: "lp-card" }, [h("h2", { text: "Payment method" }), h("p", { text: "Visa ending in 4242 (expires 12/2030)" }), h("button", { class: "lp-btn", type: "button", text: "Update payment method", onclick: function () { alert("Demo: this opens Stripe's secure form on a real account."); } })])]));
+    var docs = docsCard(me); if (docs) parts.push(docs);
+    parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Billing history" }), h("div", { class: "lp-scroll" }, [h("table", {}, [h("thead", {}, [h("tr", {}, [h("th", { text: "Date" }), h("th", { text: "Invoice" }), h("th", { text: "Amount" }), h("th", { text: "Status" }), h("th", { text: "" })])]), h("tbody", {}, rows)])])]));
+    parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Commission" }), h("p", { class: "lp-muted", text: "Commission statements will appear here. Demo placeholder — no data." })]));
+    parts.push(h("div", { class: "lp-card" }, [h("button", { class: "lp-btn lp-sec", type: "button", text: "Restart the demo payment step", onclick: function () { setDemoPaid(false); viewAccount(); } })]));
+    shell(parts, { loggedIn: true });
   }
 
   // ---------- documents: read + sign ----------
@@ -408,7 +451,7 @@
           var rd = new FileReader();
           rd.onload = function () {
             var b64 = String(rd.result).split(",")[1] || "";
-            api("POST", "/docs/w9", { filename: f.name, data: b64 }).then(function () { viewAccount(d.demo ? "Documents and W-9 received. This is the end of the demo." : "Documents and W-9 received. One step left: payment."); })
+            api("POST", "/docs/w9", { filename: f.name, data: b64 }).then(function () { viewAccount(d.demo ? "Documents and W-9 received. Next: the demo payment page." : "Documents and W-9 received. One step left: payment."); })
               .catch(function (e) { err2.appendChild(errBox(e.message)); busy(up, false, "Upload W-9 and continue"); });
           };
           rd.readAsDataURL(f);
