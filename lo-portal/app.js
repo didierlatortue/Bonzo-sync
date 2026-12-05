@@ -73,6 +73,7 @@
     "#lo-portal th,#lo-portal td{border-bottom:1px solid var(--line)!important;padding:9px 8px!important;font-size:14px!important}" +
     "#lo-portal table{margin:0!important}" +
     "#lo-portal .lp-big{font-family:Prata,serif!important}#lo-portal .lp-foot-name{font-family:'Crimson Text',serif!important}" +
+    "#lo-portal .lp-doc{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:14px;background:#fff}#lo-portal .lp-dp{font-size:13px;margin:0 0 9px;white-space:pre-wrap}#lo-portal .lp-dh{font-size:14px;font-weight:700;color:var(--navy);margin:14px 0 6px}#lo-portal .lp-pad{width:100%;max-width:600px;height:auto;border:1px dashed var(--navy);border-radius:6px;background:#fff;touch-action:none;display:block}#lo-portal .lp-devrow{margin:12px 0}#lo-portal input[type=file]{display:block;margin:6px 0}" +
     "@media (max-width:640px){#lo-portal h1{font-size:25px!important}#lo-portal .lp-foot-in{flex-direction:column;align-items:flex-start}#lo-portal .lp-foot-name{font-size:28px}}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -205,27 +206,30 @@
       var f = {};
       function field(id, label, type, ac, val) { f[id] = h("input", { type: type, id: "lp-" + id, autocomplete: ac, value: val || null }); return h("div", {}, [h("label", { for: "lp-" + id, text: label }), f[id]]); }
       var agree = h("input", { type: "checkbox", id: "lp-agree" });
-      var btn = h("button", { class: "lp-btn", type: "submit", text: "Create account & continue to payment" });
+      var btn = h("button", { class: "lp-btn", type: "submit", text: "Create account & continue to documents" });
       var form = h("form", { onsubmit: function (e) {
         e.preventDefault(); err.innerHTML = "";
         if (f.password.value !== f.password2.value) return err.appendChild(errBox("Passwords do not match."));
         if (!agree.checked) return err.appendChild(errBox("Check the box to accept the platform terms."));
-        busy(btn, true, "Create account & continue to payment");
+        busy(btn, true, "Create account & continue to documents");
         api("POST", "/register", {
           invite: inviteTok, first_name: f.first.value, last_name: f.last.value, email: f.email.value, phone: f.phone.value,
-          password: f.password.value, agree: true, agreement_version: inv.agreement.version
+          password: f.password.value, nmls_id: f.nmls.value, address: f.address.value, entity_ein: f.entity.value, remote_address: f.remote.value, states: f.states.value, agree: true, agreement_version: inv.agreement.version
         }).then(function (j) { setTok(j.token); cleanUrl(["invite"]); viewAccount(); })
-          .catch(function (e2) { err.appendChild(errBox(e2.message)); busy(btn, false, "Create account & continue to payment"); });
+          .catch(function (e2) { err.appendChild(errBox(e2.message)); busy(btn, false, "Create account & continue to documents"); });
       } }, [
         h("div", { class: "lp-row" }, [field("first", "First name", "text", "given-name"), field("last", "Last name", "text", "family-name")]),
         h("div", { class: "lp-row" }, [field("email", "Email", "email", "email", inv.email), field("phone", "Mobile phone", "tel", "tel")]),
+        h("div", { class: "lp-row" }, [field("nmls", "Your NMLS ID", "text", "off"), field("entity", "Business entity and EIN (if any)", "text", "organization")]),
+        h("div", { class: "lp-row" }, [field("address", "Mailing address", "text", "street-address"), field("remote", "Address you will work from (remote work location)", "text", "off")]),
+        h("div", { class: "lp-row" }, [field("states", "States you hold licenses in", "text", "off")]),
         h("div", { class: "lp-row" }, [field("password", "Create a password (10+ characters)", "password", "new-password"), field("password2", "Confirm password", "password", "new-password")]),
         h("label", { text: "Platform terms" }), h("div", { class: "lp-terms", text: inv.agreement.text }),
         h("label", { class: "lp-check", for: "lp-agree" }, [agree, h("span", { text: "I have read and agree to the Turtur Home Loans Loan Officer Platform Terms above, including automatic monthly billing on the 1st of each month, 30 days' notice to cancel, and no refunds." })]),
         btn, err
       ]);
       if (inv.email) { f.email.readOnly = true; }
-      shell([h("div", { class: "lp-card" }, [h("h1", { text: "Welcome to Turtur Home Loans" }), h("p", { text: "Create your loan officer account. After this step you'll enter your payment details on the next screen." }),
+      shell([h("div", { class: "lp-card" }, [h("h1", { text: "Welcome to Turtur Home Loans" }), h("p", { text: "Create your loan officer account. Next you will read and sign your documents and upload your W-9. Payment comes last." }),
         h("h2", { text: "Your plan" }), itemsList(inv.items)]), h("div", { class: "lp-card" }, [h("h2", { text: "Your details" }), form])]);
     }).catch(function (e) {
       shell(h("div", { class: "lp-card" }, [h("h1", { text: "Registration link problem" }), errBox(e.message), h("button", { class: "lp-btn lp-sec", onclick: function () { cleanUrl(["invite"]); viewLogin(); }, text: "Go to log in" })]));
@@ -253,6 +257,7 @@
       parts.push(h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("div", {}, [h("h1", { text: "Hi " + me.profile.first_name }), h("p", {}, [statusBadge(me)])]), h("button", { class: "lp-btn lp-sec", text: "Log out", onclick: logout })]),
         me.plan.payment_pending ? h("p", { class: "lp-muted", text: "Your first payment is processing. Bank (ACH) payments can take up to 4 business days to clear." }) : null]));
 
+      if (me.docs && me.docs.required && !me.docs.complete) return viewDocs(msg);
       if (me.plan.needs_payment) {
         var box = h("div", { class: "lp-checkout" });
         parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Complete your payment" }), itemsList(me.plan.items.filter(function (i) { return !(i.kind === "setup" && me.plan.setup_paid_at); })),
@@ -338,6 +343,138 @@
   function logout() {
     destroyCheckout();
     api("POST", "/logout").catch(function () {}).then(function () { setTok(null); viewLogin("You are logged out."); });
+  }
+
+  // ---------- documents: read + sign ----------
+  function openPdf(path) {
+    var w = window.open("", "_blank");
+    var headers = {}; var t = getTok(); if (t) headers.Authorization = "Bearer " + t;
+    fetch(API + path, { headers: headers }).then(function (r) { if (!r.ok) throw new Error("Could not open the file."); return r.blob(); })
+      .then(function (b) { var u = URL.createObjectURL(b); if (w) w.location = u; else location.href = u; })
+      .catch(function (e) { if (w) w.close(); alert(e.message); });
+  }
+  function blockEl(b) {
+    if (b.t === "table") {
+      var rows = b.rows.map(function (r, i) { return h("tr", {}, r.map(function (c) { return h(i === 0 ? "th" : "td", { text: c }); })); });
+      return h("div", { class: "lp-scroll" }, [h("table", {}, [h("tbody", {}, rows)])]);
+    }
+    return h("p", { class: b.b ? "lp-dh" : "lp-dp", text: b.text });
+  }
+  function sigPad() {
+    var cv = h("canvas", { width: "600", height: "170", class: "lp-pad" });
+    var ctx2 = cv.getContext("2d"), drawing = false, has = false;
+    ctx2.lineWidth = 2.4; ctx2.lineCap = "round"; ctx2.strokeStyle = "#0A375F";
+    function pos(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
+    cv.addEventListener("pointerdown", function (e) { drawing = true; var p = pos(e); ctx2.beginPath(); ctx2.moveTo(p.x, p.y); cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+    cv.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); ctx2.lineTo(p.x, p.y); ctx2.stroke(); has = true; e.preventDefault(); });
+    function end() { drawing = false; }
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    return { el: cv, clear: function () { ctx2.clearRect(0, 0, cv.width, cv.height); has = false; }, has: function () { return has; }, png: function () { return cv.toDataURL("image/png"); } };
+  }
+
+  function viewDocs(msg) {
+    destroyCheckout();
+    loading("Loading your documents…");
+    api("GET", "/docs").then(function (d) {
+      var parts = [];
+      if (msg) parts.push(h("div", { class: "lp-okmsg", text: msg }));
+      var allSigned = d.docs.every(function (x) { return d.status.signed.indexOf(x.key) !== -1; });
+      var hdr = h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("div", {}, [h("h1", { text: "Your documents" }),
+        h("p", { text: "Step 1: read and sign your documents.  Step 2: upload your W-9.  Step 3: payment (" + d.tier + " plan)." })]),
+        h("button", { class: "lp-btn lp-sec", text: "Log out", onclick: logout })])]);
+      parts.push(hdr);
+
+      if (allSigned) {
+        var done = h("div", { class: "lp-card" }, [h("h2", { text: "Signed documents" }), h("p", { class: "lp-muted", text: "Your signed copies are saved here." })]);
+        d.docs.forEach(function (x) { done.appendChild(h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: x.title }), h("button", { class: "lp-link", type: "button", text: "View signed PDF", onclick: function () { openPdf("/docs/" + x.key + "/pdf"); } })])])); });
+        parts.push(done);
+        var err2 = h("div"), file = h("input", { type: "file", accept: "application/pdf,.pdf", id: "lp-w9" });
+        var up = h("button", { class: "lp-btn", type: "button", text: "Upload W-9 and continue" });
+        up.addEventListener("click", function () {
+          err2.innerHTML = "";
+          var f = file.files && file.files[0];
+          if (!f) return err2.appendChild(errBox("Choose your completed W-9 PDF."));
+          if (f.size > 4 * 1024 * 1024) return err2.appendChild(errBox("The file is larger than 4 MB."));
+          busy(up, true, "Upload W-9 and continue");
+          var rd = new FileReader();
+          rd.onload = function () {
+            var b64 = String(rd.result).split(",")[1] || "";
+            api("POST", "/docs/w9", { filename: f.name, data: b64 }).then(function () { viewAccount("Documents and W-9 received. One step left: payment."); })
+              .catch(function (e) { err2.appendChild(errBox(e.message)); busy(up, false, "Upload W-9 and continue"); });
+          };
+          rd.readAsDataURL(f);
+        });
+        parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "W-9 (Request for Taxpayer Identification Number)" }),
+          h("p", { text: "Download the IRS Form W-9, complete and sign it, and upload it as a PDF." }),
+          h("p", {}, [h("a", { href: "https://www.irs.gov/pub/irs-pdf/fw9.pdf", target: "_blank", rel: "noopener", text: "IRS Form W-9 (PDF)" })]),
+          h("label", { for: "lp-w9", text: "Completed W-9 (PDF, 4 MB or less)" }), file, up, err2]));
+        shell(parts, { loggedIn: true });
+        return;
+      }
+
+      var consent = h("input", { type: "checkbox", id: "lp-consent" });
+      parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Electronic signature consent" }), h("div", { class: "lp-terms", text: d.consent_text }),
+        h("label", { class: "lp-check", for: "lp-consent" }, [consent, h("span", { text: "I consent to sign electronically and to receive these documents electronically." })])]));
+
+      var reads = {};
+      d.docs.forEach(function (x, i) {
+        var cb = h("input", { type: "checkbox", id: "lp-read-" + x.key }); reads[x.key] = cb;
+        var box = h("div", { class: "lp-doc" }, x.blocks.map(blockEl));
+        parts.push(h("div", { class: "lp-card" }, [h("h2", { text: (i + 1) + " of " + d.docs.length + " — " + x.title }), box,
+          h("label", { class: "lp-check", for: "lp-read-" + x.key }, [cb, h("span", { text: "I have read this document in full." })])]));
+      });
+
+      // device form (document: Device Registration Form)
+      var devRows = [];
+      var devBody = h("div", {});
+      for (var i = 0; i < 4; i++) (function (n) {
+        var r = { type: h("input", { type: "text", placeholder: "laptop / desktop / phone / tablet" }), model: h("input", { type: "text", placeholder: "Make & model" }),
+          serial: h("input", { type: "text", placeholder: "Serial number" }), os: h("input", { type: "text", placeholder: "OS & version" }),
+          owner: h("input", { type: "text", placeholder: "Personal or company-owned" }) };
+        devRows.push(r);
+        devBody.appendChild(h("div", { class: "lp-devrow" }, [h("strong", { text: "Device " + (n + 1) + (n === 0 ? " (required)" : "") }),
+          h("div", { class: "lp-row" }, [h("div", {}, [r.type]), h("div", {}, [r.model])]), h("div", { class: "lp-row" }, [h("div", {}, [r.serial]), h("div", {}, [r.os]), h("div", {}, [r.owner])])]));
+      })(i);
+      var attestBoxes = d.attest_items.map(function (t, j) { var c = h("input", { type: "checkbox", id: "lp-att-" + j }); return { c: c, el: h("label", { class: "lp-check", for: "lp-att-" + j }, [c, h("span", { text: t })]) }; });
+      parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Device Registration Form — your devices" }),
+        h("p", { class: "lp-muted", text: "List each device you will use to access Turtur Home Loans systems. These entries and the attestation below appear in your signed Device Registration Form." }), devBody,
+        h("h2", { text: "Controls — check each for every device listed", style: "margin-top:16px" })].concat(attestBoxes.map(function (a) { return a.el; }))));
+
+      // signature
+      var nameIn = h("input", { type: "text", id: "lp-signame", autocomplete: "off" });
+      var pad = sigPad();
+      var padWrap = h("div", { style: "display:none" }, [h("label", { text: "Draw your signature" }), pad.el, h("button", { class: "lp-link", type: "button", text: "Clear", onclick: pad.clear })]);
+      var mTyped = h("input", { type: "radio", name: "lp-m", id: "lp-m1", checked: "checked" }), mDrawn = h("input", { type: "radio", name: "lp-m", id: "lp-m2" });
+      function sync() { padWrap.style.display = mDrawn.checked ? "" : "none"; }
+      mTyped.addEventListener("change", sync); mDrawn.addEventListener("change", sync);
+      var err = h("div"), signBtn = h("button", { class: "lp-btn", type: "button", text: "Sign all " + d.docs.length + " documents" });
+      signBtn.addEventListener("click", function () {
+        err.innerHTML = "";
+        if (!consent.checked) return err.appendChild(errBox("Check the electronic signature consent box."));
+        var read = Object.keys(reads).filter(function (k) { return reads[k].checked; });
+        if (read.length !== d.docs.length) return err.appendChild(errBox("Check \"I have read this document\" for every document."));
+        var devices = devRows.map(function (r) { return { type: r.type.value, model: r.model.value, serial: r.serial.value, os: r.os.value, owner: r.owner.value }; });
+        if (!devices[0].type.trim() || !devices[0].model.trim()) return err.appendChild(errBox("Enter at least one device (type and make & model)."));
+        var attest = attestBoxes.map(function (a) { return a.c.checked; });
+        if (!attest.every(Boolean)) return err.appendChild(errBox("Check every control in the Device Registration Form."));
+        if (!nameIn.value.trim()) return err.appendChild(errBox("Type your full legal name."));
+        var sig = { method: mDrawn.checked ? "drawn" : "typed", name: nameIn.value };
+        if (mDrawn.checked) { if (!pad.has()) return err.appendChild(errBox("Draw your signature in the box.")); sig.image = pad.png(); }
+        busy(signBtn, true, "Sign all " + d.docs.length + " documents");
+        api("POST", "/docs/sign", { consent: true, read: read, devices: devices, attest: attest, sig: sig })
+          .then(function () { viewDocs("All documents signed. Upload your W-9 to continue."); })
+          .catch(function (e) { err.appendChild(errBox(e.message)); busy(signBtn, false, "Sign all " + d.docs.length + " documents"); });
+      });
+      parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Sign" }),
+        h("p", { text: "Your signature below applies to every document above and is recorded with the date, time and your connection details." }),
+        h("label", { for: "lp-signame", text: "Type your full legal name (" + d.profile.name + ")" }), nameIn,
+        h("div", { style: "margin-top:12px" }, [mTyped, h("label", { for: "lp-m1", style: "display:inline;margin:0 16px 0 6px", text: "Use my typed name as my signature" }), mDrawn, h("label", { for: "lp-m2", style: "display:inline;margin:0 0 0 6px", text: "Draw my signature" })]),
+        padWrap, signBtn, err]));
+      shell(parts, { loggedIn: true });
+    }).catch(function (e) {
+      if (e.status === 401) return viewLogin("Please log in.");
+      shell(h("div", { class: "lp-card" }, [errBox(e.message), h("button", { class: "lp-btn", onclick: function () { viewDocs(); }, text: "Try again" })]), { loggedIn: true });
+    });
   }
 
   // ---------- boot ----------

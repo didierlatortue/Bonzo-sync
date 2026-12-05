@@ -19,6 +19,7 @@
 import express from "express";
 import crypto from "crypto";
 import fetch from "node-fetch";
+import { mountLoSign, SIGN_KEYS } from "./lo-sign.js";
 
 const STRIPE_API_VERSION = "2024-06-20";
 const AGREEMENT_VERSION = "2026-10-07";
@@ -168,6 +169,9 @@ export function mountLoPortal(app, deps) {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
           UNIQUE (mode, email))`);
         await pool.query("ALTER TABLE lo_users ADD COLUMN IF NOT EXISTS initial_paid_at TIMESTAMPTZ");
+        for (const col of ["nmls_id TEXT", "address TEXT", "entity_ein TEXT", "remote_address TEXT", "states TEXT", "docs_required BOOLEAN NOT NULL DEFAULT FALSE"]) {
+          await pool.query("ALTER TABLE lo_users ADD COLUMN IF NOT EXISTS " + col);
+        }
         await pool.query(`CREATE TABLE IF NOT EXISTS lo_invites (
           token_hash TEXT PRIMARY KEY,
           mode TEXT NOT NULL,
@@ -437,6 +441,8 @@ export function mountLoPortal(app, deps) {
   });
 
   const json = express.json({ limit: "64kb" });
+  const bigJson = express.json({ limit: "7mb" });
+  const ctxSign = {};
 
   // ---------- public: config + front-end ----------
   app.get("/lo-portal/config", wrap(async (req, res) => {
@@ -489,6 +495,14 @@ export function mountLoPortal(app, deps) {
     if (inv.email && normEmail(inv.email) !== email) throw Object.assign(new Error("Use the email address this link was sent to (" + inv.email + ")."), { status: 400 });
     const pwErr = passwordProblem(b.password);
     if (pwErr) throw Object.assign(new Error(pwErr), { status: 400 });
+    const nmls = String(b.nmls_id || "").replace(/\D/g, "").slice(0, 12);
+    const address = String(b.address || "").trim().slice(0, 200);
+    const entity = String(b.entity_ein || "").trim().slice(0, 160);
+    const remote = String(b.remote_address || "").trim().slice(0, 200);
+    const states = String(b.states || "").trim().slice(0, 120);
+    if (nmls.length < 4) throw Object.assign(new Error("Enter your NMLS ID (numbers only)."), { status: 400 });
+    if (address.length < 8) throw Object.assign(new Error("Enter your mailing address."), { status: 400 });
+    if (remote.length < 8) throw Object.assign(new Error("Enter the address you will work from."), { status: 400 });
     if (b.agree !== true || String(b.agreement_version) !== AGREEMENT_VERSION) throw Object.assign(new Error("You must accept the platform terms."), { status: 400 });
     await validatePrices(inv.setup_price_id, inv.sub_price_id);
 
@@ -511,15 +525,15 @@ export function mountLoPortal(app, deps) {
       const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
       const { rows } = await pool.query(
         `INSERT INTO lo_users(mode,email,password_hash,first_name,last_name,phone,setup_price_id,sub_price_id,stripe_customer_id,
-           agreement_version,agreement_accepted_at,agreement_ip,agreement_ua,invite_token_hash)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now(),$11,$12,$13) RETURNING *`,
-        [stripeMode(), email, await hashPassword(b.password), first, last, phone, inv.setup_price_id, inv.sub_price_id, cust.id, AGREEMENT_VERSION, ip, ua, inv.token_hash]
+           agreement_version,agreement_accepted_at,agreement_ip,agreement_ua,invite_token_hash,nmls_id,address,entity_ein,remote_address,states,docs_required)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now(),$11,$12,$13,$14,$15,$16,$17,$18,TRUE) RETURNING *`,
+        [stripeMode(), email, await hashPassword(b.password), first, last, phone, inv.setup_price_id, inv.sub_price_id, cust.id, AGREEMENT_VERSION, ip, ua, inv.token_hash, nmls, address, entity || null, remote, states || null]
       );
       const u = rows[0];
       await pool.query("UPDATE lo_invites SET lo_user_id=$2 WHERE token_hash=$1", [inv.token_hash, u.id]);
       await stripe("POST", "/customers/" + cust.id, { metadata: { lo_user_id: String(u.id) } });
       const token = await createSession(u.id);
-      notifyOwner("New LO registered: " + first + " " + last, ["Name: " + first + " " + last, "Email: " + email, "Phone: " + phone, "Agreement accepted: v" + AGREEMENT_VERSION, "Next step for them: payment."]);
+      notifyOwner("New LO registered: " + first + " " + last, ["Name: " + first + " " + last, "Email: " + email, "Phone: " + phone, "NMLS: " + nmls, "Agreement accepted: v" + AGREEMENT_VERSION, "Next step for them: read and sign documents, upload W-9, then payment."]);
       res.json({ ok: true, token });
     } catch (e) {
       await pool.query("UPDATE lo_invites SET used_at=NULL, lo_user_id=NULL WHERE token_hash=$1", [inv.token_hash]).catch(() => {});
@@ -623,9 +637,11 @@ export function mountLoPortal(app, deps) {
         upcoming = { date: sub.current_period_end, amount: subPrice ? subPrice.unit_amount : null, currency: subPrice ? subPrice.currency : "usd" };
       }
     }
+    const docsSt = u.docs_required ? await ctxSign.docsStatus(u.id) : { signed: SIGN_KEYS, w9: true, complete: true };
     res.json({
       ok: true,
       mode: stripeMode(),
+      docs: { required: !!u.docs_required, complete: docsSt.complete, signed: docsSt.signed, w9: docsSt.w9, total: SIGN_KEYS.length },
       profile: { first_name: u.first_name, last_name: u.last_name, email: u.email, phone: u.phone, member_since: u.created_at },
       plan: {
         items: [describePrice(setup, "setup"), describePrice(subPrice, "subscription")].filter(Boolean),
@@ -650,6 +666,7 @@ export function mountLoPortal(app, deps) {
   app.post("/lo-portal/checkout", requireUser(async (req, res, u) => {
     u = await syncUser(u);
     if (!needsPayment(u)) return res.status(400).json({ ok: false, error: "Your account is already paid." });
+    if (u.docs_required && !(await ctxSign.docsStatus(u.id)).complete) return res.status(400).json({ ok: false, error: "Sign all documents and upload your W-9 before payment." });
     const { setup, sub } = await validatePrices(u.setup_price_id, u.sub_price_id);
     const ret = new URL(portalUrl());
     ret.searchParams.set("checkout", "{CHECKOUT_SESSION_ID}");
@@ -921,7 +938,7 @@ export function mountLoPortal(app, deps) {
     const prices = await stripe("GET", "/prices", { active: true, limit: 100, expand: ["data.product"] });
     const list = (prices.data || []).filter((p) => p.product && p.product.active !== false).map((p) => describePrice(p, p.type === "recurring" ? "subscription" : "setup"));
     const invites = (await pool.query("SELECT token_hint,email,note,setup_price_id,sub_price_id,expires_at,used_at,revoked_at,lo_user_id,link,created_at FROM lo_invites WHERE mode=$1 ORDER BY created_at DESC LIMIT 100", [stripeMode()])).rows;
-    const users = (await pool.query("SELECT id,email,first_name,last_name,phone,setup_price_id,sub_price_id,subscription_status,setup_paid_at,current_period_end,cancel_at,cancel_requested_at,agreement_version,agreement_accepted_at,disabled,created_at FROM lo_users WHERE mode=$1 ORDER BY created_at DESC", [stripeMode()])).rows;
+    const users = (await pool.query("SELECT id,email,first_name,last_name,phone,setup_price_id,sub_price_id,subscription_status,setup_paid_at,current_period_end,cancel_at,cancel_requested_at,agreement_version,agreement_accepted_at,disabled,created_at,nmls_id,address,entity_ein,remote_address,states,docs_required FROM lo_users WHERE mode=$1 ORDER BY created_at DESC", [stripeMode()])).rows;
     const wh = await webhookSecret();
     res.json({ ok: true, mode: stripeMode(), portal_url: portalUrl(), webhook_connected: !!wh, publishable_key_set: !!process.env.STRIPE_PUBLISHABLE_KEY, email_configured: mailConfigured(), prices: list, invites, users });
   }));
@@ -1014,5 +1031,7 @@ export function mountLoPortal(app, deps) {
     res.send(deps.adminHtml || "<p>admin page not loaded</p>");
   });
 
+  Object.assign(ctxSign, { app, db, requireUser, wrap, adminWrap, bigJson, notifyOwner, getPrice, log, stripeMode });
+  mountLoSign(ctxSign);
   log("LO portal mounted; mode=" + stripeMode() + "; stripe key " + (process.env.STRIPE_SECRET_KEY ? "set" : "MISSING"));
 }

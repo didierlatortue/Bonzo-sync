@@ -1,0 +1,1962 @@
+[
+ {
+  "key": "03",
+  "title": "Independent Contractor Loan Originator Agreement",
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Independent Contractor Loan Originator Agreement",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Turtur Home Loans LLC and Loan Originator",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "This Independent Contractor Loan Originator Agreement (the \"Agreement\") is entered into on {{EFFECTIVE_DATE}} (the \"Effective Date\") between Turtur Home Loans LLC, a Florida limited liability company licensed as a mortgage broker, NMLS #2836215, with its principal office at 150 SE 12th Street, Suite 101, Fort Lauderdale, FL 33316 (\"THLB\"), and the individual named below (\"Loan Originator\" or \"LO\").",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO full legal name: {{LO_NAME}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO NMLS ID: {{LO_NMLS_ID}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO mailing address: {{LO_ADDRESS}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO business entity (if any) and EIN: {{LO_ENTITY_EIN}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Remote work location address: {{LO_REMOTE_ADDRESS}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "1. Engagement",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "1.1 THLB engages LO as an independent contractor to originate residential mortgage loans as a loan originator sponsored by THLB in the Nationwide Multistate Licensing System (NMLS), and LO accepts the engagement on the terms of this Agreement.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "1.2 This Agreement includes the following exhibits, each of which is part of this Agreement: Exhibit A \u2014 Loan Originator Compensation Plan; Exhibit B \u2014 Platform Services and Fee Schedule; Exhibit C \u2014 Clawback and Offset Addendum. LO also signs the THLB Remote Loan Originator Policy acknowledgment, the Confidentiality and Customer Information Agreement, and the Device Registration Form before receiving system access.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "2. Independent contractor status",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "2.1 LO is an independent contractor and not an employee, partner, member or joint venturer of THLB. LO controls the hours, days and methods by which LO develops business, subject only to the licensing, supervision and compliance requirements in this Agreement and applicable law.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "2.2 LO is responsible for LO's own federal, state and local income and self-employment taxes. THLB does not withhold taxes, pay employer payroll taxes, or provide workers' compensation, unemployment insurance, health insurance, retirement or other employee benefits. THLB issues LO an IRS Form 1099-NEC for compensation paid. LO provides a completed IRS Form W-9 before the first payment.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "2.3 LO pays LO's own business expenses, including LO's own computer, phone, internet service, vehicle, marketing LO elects to purchase (subject to Section 6), licensing and continuing-education costs, except the items THLB provides under Exhibit B.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "2.4 Nothing in this Agreement limits THLB's supervision duties under Fla. Stat. 494.0035 or any lender agreement. Supervision required by law does not change LO's contractor status under this Agreement.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "3. Exclusivity",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "3.1 Under Fla. Stat. 494.00331, a loan originator may act as an employee or independent contractor of only one mortgage broker or mortgage lender at a time. During the term, LO originates mortgage loans only through THLB and does not act as a loan originator for, or receive mortgage-origination compensation from, any other mortgage broker, lender or loan originator organization.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "3.2 All loan applications LO takes are taken in THLB's name, submitted only to lenders with which THLB holds a broker agreement, and processed through THLB's systems.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "4. Licensing",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "4.1 LO holds, and maintains throughout the term, an active Florida loan originator license (and any other state license required for loans LO originates) sponsored by THLB in NMLS. LO does not take an application or offer or negotiate loan terms in any state where LO is not licensed and sponsored by THLB, except as permitted under federal temporary authority (12 U.S.C. 5117).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "4.2 LO pays LO's own license application, renewal, NMLS processing, credit report, criminal background check, testing and continuing-education fees. THLB pays any NMLS sponsorship fee.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "4.3 LO completes annual continuing education before the NMLS renewal deadline and renews LO's license each year before December 31.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "4.4 LO notifies THLB's principal loan originator in writing within 2 business days of: any change to LO's license status; any regulatory inquiry, complaint, investigation or disciplinary action; any arrest, charge, plea or conviction for any crime; any civil judgment involving fraud, dishonesty or financial services; and any change to an answer on LO's NMLS disclosure questions.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "5. Supervision and compliance",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "5.1 THLB's principal loan originator supervises LO's mortgage activities. LO submits every file for principal LO review before submission to a lender and follows THLB's written policies, as updated from time to time, including the Remote Loan Originator Policy and the Information Security and Cybersecurity Policy.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "5.2 LO complies with all applicable law, including Fla. Stat. Chapter 494 and Rule Chapter 69V-40, F.A.C.; the SAFE Act; the Truth in Lending Act and Regulation Z (including 12 CFR 1026.36); RESPA and Regulation X; the Equal Credit Opportunity Act and Regulation B; the Fair Housing Act; the Fair Credit Reporting Act; the Gramm-Leach-Bliley Act and the FTC Safeguards Rule; the Mortgage Acts and Practices\u2013Advertising Rule (12 CFR 1014); the TCPA and CAN-SPAM; and the terms of each THLB lender agreement.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "5.3 LO does not pay or accept any fee, kickback or thing of value for the referral of settlement service business (RESPA Section 8, 12 U.S.C. 2607), and does not split fees with any unlicensed person.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "5.4 LO's name and NMLS ID appear on each loan application, note and security instrument as required by 12 CFR 1026.36(g).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "6. Advertising and marketing",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "6.1 Every advertisement, website, landing page, social-media profile or post, business card, email signature, flyer or other marketing that refers to mortgage services is approved in writing by THLB's principal loan originator before first use, using THLB's Advertising Approval Request form.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "6.2 All marketing shows THLB's legal name, NMLS #2836215 and principal office address, LO's name and NMLS ID, and the Equal Housing Opportunity statement or logo. LO's residence address does not appear on any marketing.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "6.3 LO does not purchase leads, run paid advertising, or send text or email campaigns to consumers who have not given consent, except as approved in writing by THLB.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "7. Platform services and fees",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "7.1 THLB provides the services listed in Exhibit B. LO pays the setup fee and monthly platform fee stated in Exhibit B. The fees are payment for the software, systems, office access, processing support and compliance services listed in Exhibit B and are not payment for, and do not entitle LO to, any referral of business or leads.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "8. Compensation",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "8.1 THLB pays LO under Exhibit A. LO is not entitled to any other compensation for mortgage activities. LO does not receive compensation from any borrower, lender or other third party on any loan.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "8.2 Lender clawbacks, chargebacks and offsets are governed by Exhibit C.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "9. Customer information, records and confidentiality",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "9.1 All loan files, applications, credit reports, disclosures, borrower documents and records of any loan application taken under THLB's license are THLB's records. THLB keeps them in its systems and makes them available to regulators as required by law.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "9.2 LO protects all nonpublic personal information under the Confidentiality and Customer Information Agreement and THLB's Information Security and Cybersecurity Policy, and does not keep customer information outside THLB's systems.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "9.3 Contacts after separation.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO-sourced contacts stay with LO: contacts LO brought to THLB or generated through LO's own efforts may be contacted by LO after separation, using only information LO had independently of THLB's systems. THLB-sourced leads, loan files and nonpublic personal information remain THLB's.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "10. Term and termination",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "10.1 This Agreement begins on the Effective Date and continues until terminated.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "10.2 Either party may terminate this Agreement for any reason with one (1) month's written notice.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "10.3 THLB may terminate this Agreement immediately by written notice if LO's license lapses, is suspended or revoked; LO violates law, a THLB policy, a lender agreement, or Sections 3, 5, 6 or 9; LO fails to pay fees under Exhibit B within 3 days after the due date; or a lender or regulator requires LO's removal.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "10.4 On termination: (a) THLB removes LO's NMLS sponsorship and system access; (b) LO completes the Separation Certification; (c) fees accrued through the termination date are due within 30 days; (d) LO's open applications transfer to THLB; and (e) compensation on loans funding after the termination date is paid as follows: for loans that fund under LO's name after the termination date, LO is paid at the same rates and on the same terms as before termination.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "10.5 Sections 2.2, 8.2, 9, 10.4, 11 and 12 and Exhibit C survive termination.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "11. Indemnification",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "11.1 LO indemnifies and holds harmless THLB and its members from losses, fines, penalties, repurchase demands, clawbacks and reasonable attorneys' fees arising from LO's violation of law, a THLB policy, a lender agreement or this Agreement, or from LO's fraud, misrepresentation or gross negligence.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "12. General",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "12.1 Governing law and venue. Florida law governs this Agreement. Venue for any action is in Broward County, Florida.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "12.2 Notices. Notices are in writing and delivered by email with confirmation, hand delivery, or certified mail to the addresses above.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "12.3 Entire agreement; amendments. This Agreement and its exhibits are the entire agreement on its subject and replace prior discussions. Amendments are in writing and signed by both parties. Changes to Exhibit A apply only prospectively, as stated in Exhibit A.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "12.4 Assignment. LO may not assign this Agreement. LO may not delegate loan-originator activities to any other person.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "12.5 Severability. If a provision is unenforceable, the rest of this Agreement remains in effect.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "12.6 Counterparts; electronic signatures. This Agreement may be signed in counterparts and electronically.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "TURTUR HOME LOANS LLC \u2014 By: Didier Latortue, Managing Member and Principal Loan Originator (NMLS #1649918)",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{THLB_SIGNATURE}}    Date: {{THLB_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: ___________________________    NMLS #: ____________",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LOAN ORIGINATOR",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{LO_SIGNATURE}}    Date: {{LO_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: {{LO_NAME}}    NMLS #: {{LO_NMLS_ID}}",
+    "b": false
+   }
+  ]
+ },
+ {
+  "key": "04",
+  "title": "Exhibit A \u2014 Loan Originator Compensation Plan",
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Exhibit A \u2014 Loan Originator Compensation Plan",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Attached to the Independent Contractor Loan Originator Agreement",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Written compensation plan under 12 CFR 1026.36(d). One plan applies to every THLB loan originator in each state.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "1. Base commission",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "For each closed and funded lender-paid compensation loan on which LO is the loan originator of record and THLB receives its broker compensation, THLB pays LO 0.75% of the funded loan amount.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "The same rate applies to every lender on THLB's panel, every loan program and every loan amount. There is no minimum or maximum per loan.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "2. Quarterly volume bonus",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "THLB pays LO a quarterly volume bonus in two tiers, each calculated on LO's entire Quarterly Funded Volume for that quarter:",
+    "b": false
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Quarterly Funded Volume",
+      "Bonus",
+      "Total LO pay rate for the quarter"
+     ],
+     [
+      "Under $1,000,000",
+      "None",
+      "0.75%"
+     ],
+     [
+      "$1,000,000 to $2,999,999.99",
+      "0.25%",
+      "1.00%"
+     ],
+     [
+      "$3,000,000 or more",
+      "0.25% + an additional 0.25% = 0.50%",
+      "1.25%"
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "text": "Quarterly Funded Volume = the total funded loan amount of LO's loans that fund, and on which THLB receives broker compensation, during a calendar quarter (Q1 Jan\u2013Mar, Q2 Apr\u2013Jun, Q3 Jul\u2013Sep, Q4 Oct\u2013Dec).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "The volume count resets to $0 on the first day of each calendar quarter. Volume does not carry over between quarters.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "The bonus is paid together with the next commission payment after the end of the quarter.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "The bonus is based only on total dollar volume of loans funded. It is not based on any loan's interest rate, fees, terms or product.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "3. Examples",
+    "b": true
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Quarter",
+      "Funded volume",
+      "Base (0.75%)",
+      "$1M bonus (0.25%)",
+      "$3M bonus (0.25%)",
+      "Total pay"
+     ],
+     [
+      "Example 1",
+      "$700,000 (2 loans of $350,000)",
+      "$5,250",
+      "$0",
+      "$0",
+      "$5,250"
+     ],
+     [
+      "Example 2",
+      "$1,050,000 (3 loans of $350,000)",
+      "$7,875",
+      "$2,625",
+      "$0",
+      "$10,500"
+     ],
+     [
+      "Example 3",
+      "$3,150,000 (3 loans of $350k a month)",
+      "$23,625",
+      "$7,875",
+      "$7,875",
+      "$39,375"
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "text": "4. Payment timing",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Base commission is paid on the 15th and 30th of each month for loans that funded at least 7 business days before that payday, by direct deposit to the account on LO's Payment Authorization Form. No commission is earned or advanced before THLB receives its compensation.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "5. Loans not covered",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Loans that do not fund, or on which THLB receives no compensation.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Borrower-paid compensation loans. This plan covers lender-paid compensation loans only. LO's pay on any borrower-paid compensation loan is set by a separate written addendum signed before any such loan is taken. Carrington Mortgage Services' broker compensation agreement requires salary or hourly LO pay on its borrower-paid loans.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Loans on which LO is not the loan originator of record.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "6. Rules that apply to this plan",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Compensation is not based on any loan's terms or conditions or a proxy for them (12 CFR 1026.36(d)(1)).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO does not receive compensation from any borrower or any person other than THLB on any loan (12 CFR 1026.36(d)(2)).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "This plan is not changed on any individual loan. THLB may change this plan for loans whose applications are taken after the change takes effect, with at least 45 days' written notice to LO.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Amounts THLB pays are subject to the Clawback and Offset Addendum (Exhibit C) and the fee offset in Exhibit B.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "TURTUR HOME LOANS LLC \u2014 By: Didier Latortue, Principal Loan Originator",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{THLB_SIGNATURE}}    Date: {{THLB_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: ___________________________    NMLS #: ____________",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LOAN ORIGINATOR",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{LO_SIGNATURE}}    Date: {{LO_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: {{LO_NAME}}    NMLS #: {{LO_NMLS_ID}}",
+    "b": false
+   }
+  ]
+ },
+ {
+  "key": "05",
+  "title": "Exhibit B \u2014 Platform Services and Fee Schedule",
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Exhibit B \u2014 Platform Services and Fee Schedule",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Attached to the Independent Contractor Loan Originator Agreement",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "1. Fees",
+    "b": true
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Fee",
+      "Amount",
+      "When due"
+     ],
+     [
+      "Setup fee (one-time)",
+      "{{SETUP_FEE}}",
+      "At signing of the Agreement"
+     ],
+     [
+      "Monthly platform fee",
+      "{{MONTHLY_FEE}} per month",
+      "First month at signing; then on the 1st of each month"
+     ],
+     [
+      "Additional state (each state beyond Florida)",
+      "Determined case by case; agreed in writing before the state is added",
+      "With the monthly platform fee, starting the month the state license is approved"
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "text": "2. What the setup fee covers",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Loan origination system (LOS) seat set-up",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "{{FULL_ONLY}}CRM seat set-up, with THLB's pipelines and campaign templates loaded",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "{{FULL_ONLY}}Build of LO's landing page connected to LO's CRM seat",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Adding LO as a user at each THLB lender where the lender allows it, and a credit-vendor login under THLB's account",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "NMLS sponsorship filing",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Business email set-up",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Device enrollment and VPN set-up under the Remote Loan Originator Policy",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "3. What the monthly platform fee covers",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "One LOS seat",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "{{FULL_ONLY}}One CRM seat (texting, email, campaigns)",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "{{FULL_ONLY}}Landing page hosting",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Business email account",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "VPN and device management",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Access to THLB's direct wholesale lender panel under THLB's broker agreements",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "File processing support, scenario structuring and lender escalation by THLB's principal loan originator",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Compliance oversight and supervision required by Fla. Stat. 494.0035",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Access to THLB's office at 150 SE 12th Street, Suite 101, Fort Lauderdale",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Credit reports, appraisals and other third-party loan costs are charged on the loan file, not covered by the platform fee.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "4. Payment terms",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Fees are paid by ACH debit under LO's Payment Authorization Form.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "If a fee is not paid when due, THLB may deduct it from any commission owed to LO.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "If a fee remains unpaid 3 days after the due date, THLB may suspend LO's system access until paid.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "The setup fee is non-refundable.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "The monthly fee for the month in which the Agreement terminates is due in full.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "THLB may change these fees with at least 30 days' written notice.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "5. RESPA statement",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "The setup and monthly fees are paid only for the goods, facilities and services listed above that THLB actually provides. No part of any fee is paid for, or entitles LO to, the referral of any settlement service business or any consumer lead (12 U.S.C. 2607).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "TURTUR HOME LOANS LLC \u2014 By: Didier Latortue",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{THLB_SIGNATURE}}    Date: {{THLB_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: ___________________________    NMLS #: ____________",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LOAN ORIGINATOR",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{LO_SIGNATURE}}    Date: {{LO_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: {{LO_NAME}}    NMLS #: {{LO_NMLS_ID}}",
+    "b": false
+   }
+  ]
+ },
+ {
+  "key": "06",
+  "title": "Exhibit C \u2014 Clawback and Offset Addendum",
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Exhibit C \u2014 Clawback and Offset Addendum",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Attached to the Independent Contractor Loan Originator Agreement",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "1. Why this addendum exists",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "THLB's lender agreements make THLB, not the loan originator, liable to repay broker compensation when a loan pays off early, a borrower misses early payments, or a lender demands repurchase or indemnification. Several lenders may deduct those amounts from future compensation owed to THLB.",
+    "b": false
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Lender",
+      "Early payoff (EPO)",
+      "Early payment default (EPD) / other"
+     ],
+     [
+      "PennyMac",
+      "Paid off within 180 days: greatest of LPC, lender credit, or 100 bps of balance",
+      "Repurchase price includes LPC"
+     ],
+     [
+      "UWM",
+      "Paid off within 180 days: greater of all compensation or 1% of loan; reduced 25% if paid off days 151\u2013180 (\u00a77.17)",
+      "\u2014"
+     ],
+     [
+      "Kind Lending",
+      "More than 70% prepaid within 180 days: greater of LPC, borrower-paid comp, or 1% of loan",
+      "\u2014"
+     ],
+     [
+      "Carrington",
+      "All compensation returned if paid off within 120 days (agency) or 180 days (non-QM)",
+      "\u2014"
+     ],
+     [
+      "Oaktree",
+      "Paid off within 180 days: greater of LPC, any rebate/credit, or 2.00% of original principal",
+      "Any of first 6 payments 30+ days late: greater of LPC or 3.00% of principal"
+     ],
+     [
+      "LimaOne",
+      "\u2014",
+      "First 3 payments missed and not cured in 30 days: referral fee/YSP returned"
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "text": "Summary of THLB's lender agreements as filed on 2026-10-01. Lender terms change; the current agreement controls.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "2. LO repayment",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "If a lender recovers, charges back, offsets or demands return of broker compensation on a loan LO originated, for any reason including early payoff, early payment default, repurchase or indemnification, LO repays THLB the compensation THLB paid LO on that loan (base commission and any quarterly bonus amount attributable to that loan).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Quarterly bonus on the rest of the quarter when a clawed-back loan drops LO's Quarterly Funded Volume below a bonus threshold ($1,000,000 or $3,000,000): is recalculated and the difference repaid.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "3. Offset",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "THLB may deduct any amount owed under this addendum from any commission or bonus owed to LO. If commissions owed are less than the amount due, LO pays the balance within 30 days of THLB's written demand.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "4. Survival",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "This addendum survives termination of the Agreement for the longest clawback period in any THLB lender agreement on LO's loans.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "TURTUR HOME LOANS LLC \u2014 By: Didier Latortue",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{THLB_SIGNATURE}}    Date: {{THLB_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: ___________________________    NMLS #: ____________",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LOAN ORIGINATOR",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{LO_SIGNATURE}}    Date: {{LO_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: {{LO_NAME}}    NMLS #: {{LO_NMLS_ID}}",
+    "b": false
+   }
+  ]
+ },
+ {
+  "key": "07",
+  "title": "Remote Loan Originator Policy",
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Remote Loan Originator Policy",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Turtur Home Loans LLC \u2014 company policy",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "1. Purpose and scope",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "This policy sets the rules for any Turtur Home Loans LLC (THLB, NMLS #2836215) loan originator who conducts mortgage business from a location other than THLB's principal office at 150 SE 12th Street, Fort Lauderdale, FL 33316.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Applies to: every licensed loan originator (LO) sponsored by THLB in NMLS, whether engaged as a W-2 employee or a 1099 independent contractor, and any person who supports an LO on THLB files (assistant, processor).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Covers: where remote work may happen, which devices and systems may be used, how customer information is handled, how THLB supervises remote LOs, what happens when something goes wrong, and the onboarding and offboarding steps.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Relationship to other THLB policies: this policy sits on top of the THLB Information Security and Cybersecurity Policy (the written information security program). Where the two overlap, the stricter rule applies.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Definitions",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Remote location \u2014 a location other than the principal office where an LO conducts mortgage business, including the LO's residence.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Company systems \u2014 the THLB-designated loan origination system (LOS) and customer relationship management system (CRM), THLB email, lender portals, THLB website/landing pages, and any file storage holding THLB customer data. The vendors currently in use are listed in THLB's system inventory, kept by the principal LO.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Customer information \u2014 any nonpublic personal information (NPI) about a consumer obtained in connection with a mortgage loan: application data, SSN, income, asset, credit and identity documents.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Company-related contents \u2014 customer information and THLB business data stored on, or accessible from, a device.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "2. Legal basis",
+    "b": true
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Requirement",
+      "Source",
+      "What it requires"
+     ],
+     [
+      "Remote location conditions (Florida)",
+      "Fla. Stat. 494.001(35) as amended by HB 1185 (2023)",
+      "LO may work from a remote location without a branch license if: written supervision policies exist; access to company systems follows a written information security plan; no in-person customer interaction at the LO's residence unless that residence is a licensed location; no physical business records kept at the remote location; GLBA compliance; access through a VPN or a system that ensures secure connectivity and requires passwords or other authentication; the licensee keeps devices current on security updates and patches; and the licensee is able to remotely lock or erase company-related contents of any device."
+     ],
+     [
+      "NMLS registered location",
+      "Fla. Stat. 494.001(35); NMLS",
+      "The LO's registered location in NMLS is THLB's principal place of business (or a licensed branch). The residence is not listed as a branch."
+     ],
+     [
+      "One sponsoring broker",
+      "Fla. Stat. 494.00331",
+      "An LO may be an employee or independent contractor of only one mortgage broker or lender at a time."
+     ],
+     [
+      "Supervision",
+      "Fla. Stat. 494.0035",
+      "THLB's principal loan originator is responsible for supervising all LOs, including remote LOs."
+     ],
+     [
+      "LO compensation and identification",
+      "12 CFR 1026.36(d), (g)",
+      "Comp may not vary by loan terms; LO name and NMLS ID appear on the application, note and security instrument."
+     ],
+     [
+      "Safeguarding customer information",
+      "GLBA; FTC Safeguards Rule, 16 CFR 314.4",
+      "Written program with: qualified individual, risk assessment, access controls, encryption in transit and at rest, MFA, secure disposal (no later than 2 years after last use unless retention is required), monitoring/logging, staff training, service-provider oversight, written incident response plan, annual report, and FTC notice within 30 days of a security event affecting 500+ consumers."
+     ],
+     [
+      "California (after CFL approval)",
+      "DFPI guidance, Feb 28, 2023",
+      "DFPI's published remote-work guidance is addressed to CRMLA licensees: only household members at the remote location, no branch signage or advertising of the residence, LO assigned to a designated licensed office, written supervisory procedures, MFA, backup/recovery, incident protocols, records accessible at the office. No CFL-specific remote-work guidance was located as of 2026-10-02; this policy applies the same controls to CA-licensed LOs."
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "text": "3. Remote work location rules",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Registered location. Every LO is registered in NMLS to THLB's principal office, 150 SE 12th Street, Fort Lauderdale, FL 33316. No remote location is listed or held out as a THLB office.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "No customer meetings at a residence. LOs do not meet customers, real estate agents or other business contacts in person at their residence. In-person meetings take place at the principal office or at a neutral/public location (title company, agent's office, coffee shop) with no customer documents left behind.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "No physical records at the remote location. No paper loan files, printed applications, printed credit reports, copies of IDs, bank statements or tax returns are stored at the remote location. Paper received from a customer is scanned into the LOS the same day and the original is returned to the customer or delivered to the principal office for shredding.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "No branch indicia. The remote location displays no THLB signage. The residence address does not appear on business cards, email signatures, websites, online business listings, social media or advertising. All advertising shows the principal office address and THLB NMLS #2836215 alongside the LO's name and NMLS ID.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Privacy of the workspace. Customer information is not viewed or discussed where non-household members, visitors or the public can see or hear it. Screens are locked when the LO steps away. In public places (coffee shops, airports), LOs use a privacy screen or position the screen out of view and do not take application calls within earshot of others.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Network. Company systems are accessed only from (a) a home network secured with WPA2 or WPA3 and a non-default router password, with personal/IoT devices on a separate or guest network where available, or (b) a personal cellular hotspot. Public or open Wi-Fi is used only with the THLB-approved VPN connected.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Mail and deliveries. Customer documents are never mailed to an LO's residence. Customers upload through the LOS borrower portal or deliver to the principal office.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Out-of-state work. An LO originates only for property in states where both the LO and THLB are licensed (currently Florida; California after THLB's CFL approval and the LO's DFPI license). An LO who will work from outside their licensed state for more than 14 consecutive days notifies the principal LO in writing first.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "4. Device and access security",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Approved devices. An LO may use a personal computer, tablet or phone for THLB business only after it is registered with THLB on the Device Registration form (make, model, serial number, OS version) and meets every control below. Shared or family devices are not approved unless the LO uses a separate, password-protected user account that no one else uses.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Required controls on every approved device",
+    "b": true
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Control",
+      "Standard"
+     ],
+     [
+      "Remote lock / erase by THLB",
+      "Device is enrolled in THLB's device management (MDM) or company data is accessed only through THLB-managed accounts and apps that THLB can remotely lock and wipe. A device-location or remote-wipe app controlled only by the LO does not satisfy this on its own, because Fla. Stat. 494.001(35) requires that THLB be able to lock or erase company-related contents."
+     ],
+     [
+      "Full-disk encryption",
+      "The operating system's built-in full-disk encryption turned on (computers, tablets and phones)."
+     ],
+     [
+      "Screen lock",
+      "Password/PIN/biometric; auto-lock at 5 minutes or less."
+     ],
+     [
+      "OS and app updates",
+      "Automatic updates on; security patches installed within 14 days of release. THLB checks patch status through device management or by monthly screenshot attestation."
+     ],
+     [
+      "Anti-malware",
+      "The operating system's built-in malware protection on, or a THLB-approved equivalent."
+     ],
+     [
+      "Firewall",
+      "On."
+     ],
+     [
+      "Browser",
+      "Supported, current version; no saved customer data in autofill; no unapproved browser extensions on the profile used for company systems."
+     ],
+     [
+      "Jailbreak / root",
+      "Not permitted."
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "text": "Access to company systems",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Accounts. Every LO gets individual logins for the LOS, CRM, THLB email and each lender portal where THLB adds them as a user. Logins are never shared.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "MFA. Multi-factor authentication is on for every company system that supports it (LOS, CRM, email, lender portals, file storage). App-based or hardware-key MFA is used where offered; SMS only where nothing else is available.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Passwords. Unique per system, minimum 12 characters, stored in a password manager. No passwords in notes, spreadsheets or browser-saved form for shared machines.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Secure connectivity. Company systems are reached only over encrypted connections (HTTPS / TLS 1.2+). On any network other than the LO's secured home network or personal hotspot, the THLB-approved VPN is connected first.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Least privilege. LOs see only their own pipeline in the LOS and CRM unless the principal LO grants wider access in writing.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Approved apps only. Customer information is stored and transmitted only in company systems. It is not saved to personal cloud storage, USB drives, or personal email, and is not sent by personal text or messaging apps. Screenshots of customer documents are not taken.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "AI tools. Customer information is not pasted or uploaded into any AI tool that THLB has not approved in writing.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "5. Handling customer information",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Collection. Customer documents are collected through the LOS borrower portal or THLB secure upload. Customers are told not to email SSNs, bank statements or IDs; if they do, the LO uploads the files to the LOS and deletes the email and its attachments from the inbox and trash the same day.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Transmission. Customer information is sent to lenders only through the lender's portal or encrypted email. Unencrypted email of NPI is not permitted.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Credit. Credit is pulled only through THLB's credit vendor, only with the borrower's documented authorization, and only for a permissible purpose.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Phone and text. Calls and texts with customers go through the CRM or the THLB-assigned business number so they are logged. Personal numbers are not given to customers for loan business.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Downloads. Files are not downloaded to a device's local storage except when needed to complete a task; any local copy is deleted (and the trash/recycle bin emptied) the same day.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printing. Printing customer information at a remote location is not permitted. Printing at the principal office is shredded after use.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Disposal. Customer information is disposed of under THLB's records schedule and no later than 2 years after last use unless retention is required by law or a legitimate business need. Devices leaving THLB use are wiped before disposal, sale or reassignment.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Records retention. Loan files are kept in the LOS (the system of record) and remain accessible to THLB at the principal office at all times, regardless of where the LO works. Florida broker records are retained for at least 3 years from the date of the loan or date of withdrawal/denial; federal records (TRID, ECOA, HMDA where applicable) follow their own retention periods.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Ownership. All customer information, loan files, CRM records and contact lists created on THLB files belong to THLB. LOs do not export CRM or LOS contact lists or pipeline data to personal systems.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "6. Supervision of remote LOs",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Responsible person. THLB's principal loan originator (Didier Latortue) supervises every remote LO under Fla. Stat. 494.0035 and serves as the qualified individual for the information security program under 16 CFR 314.4(a).",
+    "b": false
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Activity",
+      "Frequency",
+      "Method / record"
+     ],
+     [
+      "Pipeline review",
+      "Weekly",
+      "LOS pipeline report; notes kept in the LOS"
+     ],
+     [
+      "File review before submission to lender",
+      "Every file",
+      "Principal LO checks application, disclosures, credit authorization and LO NMLS ID on 1003"
+     ],
+     [
+      "Disclosure timing check (LE within 3 business days of application)",
+      "Every file",
+      "LOS disclosure log"
+     ],
+     [
+      "Advertising and social media approval",
+      "Before first use",
+      "Principal LO approves in writing; copy kept in compliance folder"
+     ],
+     [
+      "CRM/communications spot check",
+      "Monthly, 5 records per LO minimum",
+      "CRM conversation logs"
+     ],
+     [
+      "Device compliance check",
+      "Monthly",
+      "Device management report or LO screenshot attestation (OS version, encryption on, auto-lock on)"
+     ],
+     [
+      "Access review",
+      "Quarterly",
+      "Confirm each LO's active logins in the LOS, CRM, email and lender portals match current status"
+     ],
+     [
+      "Security awareness training",
+      "At onboarding and annually",
+      "Training record signed and filed"
+     ],
+     [
+      "NMLS / license status check",
+      "Quarterly and at renewal (Dec 31)",
+      "NMLS Consumer Access; CE completion confirmed before Nov renewal window"
+     ],
+     [
+      "Remote location attestation",
+      "Annually",
+      "LO signs the acknowledgment in Section 8 again"
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "text": "Availability. Remote LOs are reachable by phone, text or video during their posted business hours. The principal LO may require an LO to come to the principal office for a file review or meeting with reasonable notice.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Complaints. Any customer complaint received by a remote LO, verbal or written, is forwarded to the principal LO within 1 business day and logged.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Violations. A violation of this policy may result in suspension of system access, termination of the LO agreement, and removal of NMLS sponsorship. THLB reports to the Florida OFR or other regulator where required.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "7. Incidents, lost or stolen devices",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "What counts as an incident: a lost or stolen device; a suspected compromise of any company login; a phishing email that was clicked or answered; customer information sent to the wrong person; malware on a device used for company systems; any unauthorized access to customer information.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO steps \u2014 immediately, and no later than 1 hour after discovery",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Call or text the principal LO. Do not wait to confirm the device is truly lost.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Change passwords for email, the LOS and the CRM from a different, secure device.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Do not delete emails, logs or files related to the incident.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "For theft, file a police report and send the report number to the principal LO.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "THLB steps",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Remotely lock the device or wipe company-related contents through device management / the managed account.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Suspend the LO's sessions and reset credentials in the LOS, CRM, email and lender portals.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Determine what customer information was on or reachable from the device, and for which customers.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Document the incident in the incident log: date/time, discovery, systems and customers affected, actions taken.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Notifications \u2014 as applicable:",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "FTC: within 30 days of discovery if unencrypted customer information of 500 or more consumers was acquired without authorization (16 CFR 314.4(j)).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Florida customers: notice to affected Florida residents no later than 30 days after determining a breach of personal information occurred; notice to the Florida Department of Legal Affairs if 500 or more Florida residents are affected (Fla. Stat. 501.171).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "California customers: notice to affected California residents in the most expedient time possible; copy to the California Attorney General if more than 500 California residents are notified (Cal. Civ. Code 1798.82).",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Lenders: per each lender's broker agreement notice terms.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "E&O carrier: notice to THLB's errors and omissions insurance carrier under the policy's notice terms.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Review what caused the incident and update this policy or the information security program if a control failed.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "8. Onboarding, offboarding and acknowledgment",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Onboarding checklist (complete before first customer contact)",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Signed Independent Contractor (or employment) Agreement, including compensation schedule",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  NMLS sponsorship accepted; FL license status Approved (or Temporary Authority confirmed)",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  W-9 (1099 LOs) on file",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Device Registration form completed for each device",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Device enrolled in THLB device management, or THLB-managed accounts set up with remote wipe confirmed",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Full-disk encryption, auto-lock, updates, firewall verified (screenshot on file)",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Password manager set up; MFA turned on for the LOS, CRM, email, file storage",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  VPN installed and tested",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Accounts issued: LOS, CRM, THLB email, business phone number, landing page",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Added as user on lender portals where THLB adds LOs",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Security awareness training completed and signed",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Read and signed this policy and the THLB Information Security and Cybersecurity Policy",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Advertising/social media bio approved by principal LO",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Offboarding checklist (same day as separation)",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Disable LOS, CRM, email and file-storage access",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Remove LO from every lender portal; notify lenders of separation",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Remotely wipe company-related contents from registered devices / remove managed accounts; confirm in writing",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Transfer pipeline and open files to principal LO; notify affected borrowers",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Forward business phone number and email to principal LO",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Take down or redirect LO landing page and remove LO from THLB website",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Remove NMLS sponsorship (relationship termination) in NMLS",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  LO signs certification that no customer information remains on any personal device, account or paper",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Final compensation calculated per agreement, net of any lender clawbacks owed",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Remote Loan Originator Acknowledgment",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "I, ____________________ (NMLS # ________), acknowledge that I have read the Turtur Home Loans Remote Loan Originator Policy and the THLB Information Security and Cybersecurity Policy, and I agree to:",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "not meet customers in person at my residence;",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "keep no physical customer records at my remote location;",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "use only registered devices that THLB can remotely lock and erase, with encryption, screen lock, MFA and current security updates;",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "access company systems only over a secured network or the THLB-approved VPN;",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "keep customer information only in company systems;",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "report any lost device or suspected incident to the principal loan originator within 1 hour;",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "allow THLB to wipe company-related contents from my devices at separation or after an incident.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Remote work location address: __________________________________________",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Devices registered: ____________________________________________________",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LOAN ORIGINATOR",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{LO_SIGNATURE}}    Date: {{LO_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: {{LO_NAME}}    NMLS #: {{LO_NMLS_ID}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "PRINCIPAL LOAN ORIGINATOR \u2014 Didier Latortue",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{LO_SIGNATURE}}    Date: {{LO_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: {{LO_NAME}}    NMLS #: {{LO_NMLS_ID}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "9. Sources",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Florida HB 1185 (2023), enrolled text \u2014 flsenate.gov/Session/Bill/2023/1185",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Fla. Stat. Chapter 494 (494.001, 494.00331, 494.0035)",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Fla. Stat. 501.171 \u2014 security of confidential personal information",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "16 CFR 314.4 \u2014 FTC Safeguards Rule elements",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "12 CFR 1026.36 \u2014 loan originator rules",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "DFPI guidance regarding remote work (Feb 28, 2023)",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Cal. Civ. Code 1798.82 \u2014 breach notification",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "THLB Information Security and Cybersecurity Policy (Turtur Home Loans Ops/compliance)",
+    "b": false
+   }
+  ]
+ },
+ {
+  "key": "09",
+  "title": "Confidentiality and Customer Information Agreement",
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Confidentiality and Customer Information Agreement",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "This Confidentiality and Customer Information Agreement is between Turtur Home Loans LLC (NMLS #2836215) (\"THLB\") and the loan originator signing below (\"LO\"). It applies during LO's engagement and after it ends.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "1. Confidential information",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "\"Confidential Information\" means: (a) nonpublic personal information (NPI) about any consumer, including names tied to loan activity, Social Security numbers, dates of birth, income, assets, employment, credit reports and scores, account numbers, tax returns, bank statements, identity documents and loan application data; (b) THLB's lender agreements, pricing, compensation terms, rate sheets and lender contacts; (c) THLB's system logins, credentials and security settings; and (d) THLB's business, financial and marketing information that is not public.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "2. LO obligations",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "LO uses Confidential Information only to originate loans for THLB.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO stores and transmits NPI only in THLB-approved systems, as stated in THLB's Information Security and Cybersecurity Policy and Remote Loan Originator Policy.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO does not disclose Confidential Information to anyone other than THLB, the borrower, and the lender, title, appraisal and other settlement-service providers on that borrower's loan, and then only as needed for that loan.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO does not copy, download, print, photograph, screenshot, forward to personal accounts, or upload to any unapproved application or AI tool any NPI.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO does not share logins, and uses multi-factor authentication on every THLB system that supports it.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO reports any actual or suspected unauthorized access, loss or disclosure of NPI to THLB's principal loan originator within 1 hour of discovery.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "3. Legal basis",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "THLB is a financial institution under the Gramm-Leach-Bliley Act (15 U.S.C. 6801 et seq.) and must protect customer information under the FTC Safeguards Rule (16 CFR Part 314) and Fla. Stat. 501.171. Fla. Stat. 494.001(35) requires that remote loan originators access company systems only as provided in THLB's written information security plan.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "4. Return and destruction",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "When the engagement ends, or on THLB's request at any time, LO returns or permanently deletes all Confidential Information in LO's possession, allows THLB to remove company-related contents from LO's registered devices, and signs the Separation Certification.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "5. Duration and remedies",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "LO's obligations for NPI have no end date. Obligations for other Confidential Information continue for 1 year after the engagement ends. A breach may cause THLB harm that money damages cannot fully cover, and THLB may seek injunctive relief in addition to other remedies. Florida law governs; venue is Broward County, Florida.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LOAN ORIGINATOR",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{LO_SIGNATURE}}    Date: {{LO_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: {{LO_NAME}}    NMLS #: {{LO_NMLS_ID}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "TURTUR HOME LOANS LLC \u2014 By: Didier Latortue",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{THLB_SIGNATURE}}    Date: {{THLB_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: ___________________________    NMLS #: ____________",
+    "b": false
+   }
+  ]
+ },
+ {
+  "key": "10",
+  "title": "Device Registration Form",
+  "blocks": [
+   {
+    "t": "p",
+    "text": "Device Registration Form",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Each device used to access THLB systems is registered on this form before access is granted, as required by THLB's Remote Loan Originator Policy (Section 4) and Fla. Stat. 494.001(35). Use one row per device. Update this form within 2 business days of adding, replacing or retiring a device.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO name: _______________________________________________________________",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LO NMLS ID: ____________________________________________________________",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Remote work location address: __________________________________________",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Devices",
+    "b": true
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "#",
+      "Type (laptop / desktop / phone / tablet)",
+      "Make & model",
+      "Serial number",
+      "Operating system & version",
+      "Personal or company-owned"
+     ],
+     [
+      "1",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "2",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "3",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "4",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "t": "p",
+    "text": "Controls \u2014 LO attestation (check each for every device listed)",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Enrolled in THLB device management, or THLB-managed accounts installed that THLB can remotely lock and wipe",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Full-disk encryption turned on",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Screen lock with password, PIN or biometric; auto-lock at 5 minutes or less",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Automatic operating-system and app updates turned on",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Built-in malware protection and firewall turned on",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Not jailbroken or rooted",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Separate user account if anyone else uses the device",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  THLB-approved VPN installed and tested",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "\u2610  Password manager installed; MFA turned on for THLB systems",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "I confirm the information above is accurate. I consent to THLB remotely locking any listed device and erasing company-related contents from it after a lost or stolen device, a security incident, or the end of my engagement.",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "LOAN ORIGINATOR",
+    "b": true
+   },
+   {
+    "t": "p",
+    "text": "Signature: {{LO_SIGNATURE}}    Date: {{LO_SIGN_DATE}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "Printed name: {{LO_NAME}}    NMLS #: {{LO_NMLS_ID}}",
+    "b": false
+   },
+   {
+    "t": "p",
+    "text": "THLB verification",
+    "b": true
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Device #",
+      "Enrollment / remote wipe confirmed",
+      "Encryption verified",
+      "Screenshot on file",
+      "Verified by",
+      "Date"
+     ],
+     [
+      "1",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "2",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "3",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     [
+      "4",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    ]
+   }
+  ]
+ }
+]
