@@ -20,6 +20,7 @@ import express from "express";
 import crypto from "crypto";
 import fetch from "node-fetch";
 import { mountLoSign, SIGN_KEYS, listDocs } from "./lo-sign.js";
+import { mountLoOps } from "./lo-ops.js";
 
 const STRIPE_API_VERSION = "2024-06-20";
 const AGREEMENT_VERSION = "2026-10-07";
@@ -648,7 +649,8 @@ export function mountLoPortal(app, deps) {
         status: i.status, url: i.hosted_invoice_url, pdf: i.invoice_pdf,
       }));
       if (sub && ["active", "trialing", "past_due"].includes(sub.status) && !sub.cancel_at) {
-        upcoming = { date: sub.current_period_end, amount: subPrice ? subPrice.unit_amount : null, currency: subPrice ? subPrice.currency : "usd" };
+        const itemsTotal = ((sub.items && sub.items.data) || []).reduce((t, it) => t + (it.price && it.price.unit_amount ? it.price.unit_amount * (it.quantity || 1) : 0), 0);
+        upcoming = { date: sub.current_period_end, amount: itemsTotal || (subPrice ? subPrice.unit_amount : null), currency: subPrice ? subPrice.currency : "usd" };
       }
     }
     const docsSt = u.docs_required ? await ctxSign.docsStatus(u.id) : { signed: SIGN_KEYS, w9: true, complete: true };
@@ -768,6 +770,7 @@ export function mountLoPortal(app, deps) {
         if (pi.payment_method) await stripe("POST", "/customers/" + u.stripe_customer_id, { invoice_settings: { default_payment_method: pi.payment_method } }).catch(() => {});
       }
     }
+    if (s.metadata && s.metadata.lo_kind === "state" && ctxSign.onStateSession) await ctxSign.onStateSession(s);
     u = await syncUser((await pool.query("SELECT * FROM lo_users WHERE id=$1", [u.id])).rows[0]);
     return { session: s, user: u };
   }
@@ -1050,7 +1053,8 @@ export function mountLoPortal(app, deps) {
     res.send(deps.adminHtml || "<p>admin page not loaded</p>");
   });
 
-  Object.assign(ctxSign, { app, db, requireUser, wrap, adminWrap, bigJson, notifyOwner, getPrice, log, stripeMode });
+  Object.assign(ctxSign, { app, db, requireUser, wrap, adminWrap, bigJson, json, notifyOwner, getPrice, log, stripeMode, stripe, getConfig, setConfig, portalUrl, sendMail, mailConfigured });
   mountLoSign(ctxSign);
+  mountLoOps(ctxSign);
   log("LO portal mounted; mode=" + stripeMode() + "; stripe key " + (process.env.STRIPE_SECRET_KEY ? "set" : "MISSING"));
 }

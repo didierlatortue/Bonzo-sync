@@ -143,7 +143,7 @@ export async function buildSignedPdf(merged, meta) {
   newPage();
   draw("Electronic signature record", bold, 13, { lead: 18, after: 8 });
   const rows = [
-    ["Document", merged.title + " (document " + merged.key + ", version " + DOC_VERSION + ")"],
+    ["Document", merged.title + " (document " + merged.key + ", version " + (meta.version || DOC_VERSION) + ")"],
     ["Signer", meta.name + "  <" + meta.email + ">"],
     ["Signing method", meta.sigMethod === "drawn" ? "Drawn signature" : "Typed name adopted as signature"],
     ["Signed", etStamp(meta.signedAt) + "  (" + new Date(meta.signedAt).toISOString() + ")"],
@@ -186,6 +186,7 @@ export function mountLoSign(ctx) {
     return { signed, w9: !!w.rows[0], complete: SIGN_KEYS.every((k) => signed.includes(k)) && !!w.rows[0] };
   }
   ctx.docsStatus = status;
+  ctx.consentText = CONSENT_TEXT;
   const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
 
   async function userContext(u, extra) {

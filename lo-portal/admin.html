@@ -59,7 +59,122 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   <div class="card"><h2>Loan officers</h2><div class="scroll"><table><thead><tr><th>Name</th><th>Contact</th><th>Plan</th><th>Status</th><th>Setup paid</th><th>Renews / ends</th><th></th></tr></thead><tbody id="users"></tbody></table></div><div id="userOut"></div></div>
 
   <div class="card"><h2>Registration links</h2><div class="scroll"><table><thead><tr><th>Created</th><th>For</th><th>Plan</th><th>Status</th><th></th></tr></thead><tbody id="invites"></tbody></table></div><div id="invOut"></div></div>
+  <div class="card"><h2>Funded loans (commission)</h2>
+    <p class="muted">Each funded loan pays the LO 0.75% of the loan amount on the 15th or 30th, for loans funded at least 7 business days before that date. Volume bonuses are calculated per quarter below.</p>
+    <div class="row">
+      <div><label for="lnLo">Loan officer</label><select id="lnLo"></select></div>
+      <div><label for="lnRef">Loan number</label><input id="lnRef" type="text" placeholder="Arive loan #"></div>
+      <div><label for="lnBor">Borrower (last name)</label><input id="lnBor" type="text"></div>
+    </div>
+    <div class="row">
+      <div><label for="lnAmt">Funded loan amount ($)</label><input id="lnAmt" type="text" placeholder="350000"></div>
+      <div><label for="lnDate">Funded date</label><input id="lnDate" type="date"></div>
+      <div><label for="lnNote">Note (only you see it)</label><input id="lnNote" type="text"></div>
+    </div>
+    <button id="lnAdd">Add funded loan</button><div id="lnOut"></div>
+    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Funded</th><th>Loan officer</th><th>Loan</th><th>Amount</th><th>Commission</th><th>Pay date</th><th>Status</th><th></th></tr></thead><tbody id="loans"></tbody></table></div>
+    <p class="muted" id="zapNote"></p>
+  </div>
+
+  <div class="card"><h2>Payouts</h2>
+    <p class="muted">Pay each LO outside the portal, then mark the pay date paid. The amount recorded is the total shown.</p>
+    <div class="scroll"><table><thead><tr><th>Pay date</th><th>Loan officer</th><th>Included</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody id="runs"></tbody></table></div><div id="runOut"></div>
+    <h2 style="margin-top:18px">Quarterly volume bonus</h2>
+    <p class="muted">After a quarter ends, calculate bonuses: 0.25% of the quarter's entire funded volume at $1,000,000, 0.50% at $3,000,000. Paid on the first pay date after the quarter.</p>
+    <div class="row"><div style="flex:0 1 200px"><label for="bq">Quarter</label><select id="bq"></select></div></div>
+    <button id="bqBtn">Calculate bonuses</button><div id="bqOut"></div>
+  </div>
+
+  <div class="card"><h2>Additional states (Exhibit D)</h2>
+    <div class="scroll"><table><thead><tr><th>Loan officer</th><th>State</th><th>Status</th><th>Request</th><th>Terms</th><th></th></tr></thead><tbody id="states"></tbody></table></div><div id="stOut"></div>
+    <h2 style="margin-top:18px">Send an addendum without a request</h2>
+    <div class="row">
+      <div><label for="soLo">Loan officer</label><select id="soLo"></select></div>
+      <div><label for="soSt">State</label><select id="soSt"></select></div>
+      <div><label for="soStart">Start date</label><input id="soStart" type="date"></div>
+    </div>
+    <div class="row">
+      <div><label for="soSetup">State setup fee ($)</label><input id="soSetup" type="text"></div>
+      <div><label for="soMonthly">Additional monthly fee ($)</label><input id="soMonthly" type="text"></div>
+    </div>
+    <button id="soBtn">Send addendum</button><div id="soOut"></div>
+  </div>
+
+  <div class="card"><h2>Home page announcement</h2>
+    <p class="muted">Shows on every LO's Home page. Leave both blank and post to remove it.</p>
+    <label for="anT">Title</label><input id="anT" type="text">
+    <label for="anX">Text</label><textarea id="anX" rows="4" style="width:100%;padding:9px 10px;border:1px solid #c5ced8;border-radius:8px;font-size:15px;font-family:inherit"></textarea>
+    <button id="anBtn">Post</button><div id="anOut"></div>
+  </div>
+
+  <div class="card"><h2>Handbook acknowledgements</h2><div class="scroll"><table><thead><tr><th>Loan officer</th><th>Current version</th></tr></thead><tbody id="acks"></tbody></table></div></div>
 </main>
+<script>
+(function(){
+  var CODE = location.pathname.split("/").filter(Boolean).pop();
+  var BASE = location.origin + "/lo-portal/admin/" + encodeURIComponent(CODE);
+  var OPS = null;
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function money(c){return (Number(c||0)/100).toLocaleString("en-US",{style:"currency",currency:"USD"})}
+  function ds(s){if(!s)return "—";var p=String(s).slice(0,10).split("-");return new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).toLocaleDateString("en-US",{timeZone:"UTC",month:"short",day:"numeric",year:"numeric"})}
+  function call(method,path,body){return fetch(BASE+path,{method:method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,cache:"no-store"}).then(function(r){return r.json().then(function(j){if(!r.ok||j.ok===false)throw new Error(j.error||("HTTP "+r.status));return j})})}
+  function msg(el,cls,text){el.innerHTML='<div class="msg '+cls+'">'+esc(text)+'</div>'}
+  var STL={requested:["p-warn","Requested"],offered:["p-warn","Sent — awaiting signature"],signed:["p-warn","Signed — awaiting payment"],paid:["p-ok","Paid"],declined:["p-mute","Declined"]};
+  function quarters(today){var y=+today.slice(0,4),q=Math.floor((+today.slice(5,7)-1)/3)+1,out=[];for(var i=1;i<=6;i++){q--;if(q<1){q=4;y--}out.push(y+"-Q"+q)}return out}
+
+  function load(){
+    return call("GET","/ops").then(function(j){
+      OPS=j;
+      var opts=j.users.filter(function(u){return !u.demo}).concat(j.users.filter(function(u){return u.demo})).map(function(u){return '<option value="'+u.id+'">'+esc(u.first_name+" "+u.last_name+(u.demo?" (demo)":"")+(u.nmls_id?" · NMLS "+u.nmls_id:""))+'</option>'}).join("");
+      ["lnLo","soLo"].forEach(function(id){var k=$(id).value;$(id).innerHTML=opts;if(k)$(id).value=k});
+      if(!$("soSt").options.length){$("soSt").innerHTML=Object.keys(j.state_choices).filter(function(k){return k!=="FL"}).map(function(k){return '<option value="'+k+'">'+esc(j.state_choices[k])+'</option>'}).join("")}
+      if(!$("bq").options.length){$("bq").innerHTML=quarters(j.today).map(function(q){return '<option>'+q+'</option>'}).join("")}
+      if(!$("lnDate").value)$("lnDate").value=j.today;
+      $("zapNote").innerHTML='Zapier / automation: POST JSON to <code>'+esc(BASE)+'/loans</code> with <code>lo_email</code> or <code>lo_nmls</code>, <code>loan_ref</code>, <code>loan_amount</code>, <code>funded_date</code> (YYYY-MM-DD or M/D/YYYY), optional <code>borrower</code>, and <code>"source":"zapier"</code>. The same loan number is only added once.';
+      $("loans").innerHTML=j.loans.length?j.loans.map(function(l){
+        var st=l.status==="clawed_back"?'<span class="pill p-bad">Clawed back</span>':l.status==="paid"?'<span class="pill p-ok">Paid</span>':'<span class="pill p-mute">Scheduled</span>';
+        return '<tr><td>'+ds(l.funded)+'</td><td>'+esc(l.lo_name)+'</td><td>'+esc(l.loan_ref)+'<div class="muted">'+esc(l.borrower||"")+'</div></td><td>'+money(l.loan_amount_cents)+'</td><td>'+money(l.commission_cents)+'</td><td>'+ds(l.pay)+'</td><td>'+st+(l.clawback_note?'<div class="muted">'+esc(l.clawback_note)+'</div>':'')+'</td><td>'+
+          (l.status!=="clawed_back"?'<button class="small bad" data-claw="'+l.id+'">Clawback</button>':'')+(l.status==="scheduled"?'<button class="small sec" data-del="'+l.id+'">Delete</button>':'')+'</td></tr>';
+      }).join(""):'<tr><td colspan="8" class="muted">No funded loans yet.</td></tr>';
+      $("runs").innerHTML=j.runs.length?j.runs.map(function(r){
+        return '<tr><td>'+ds(r.pay_date)+'</td><td>'+esc(r.lo_name)+'</td><td>'+r.items.map(function(i){return '<div class="muted">'+esc(i.label)+' — '+money(i.amount)+'</div>'}).join("")+'</td><td><strong>'+money(r.status==="paid"?r.paid_amount:r.total)+'</strong></td><td>'+(r.status==="paid"?'<span class="pill p-ok">Paid</span><div class="muted">'+esc(r.method||"")+(r.reference?" · "+esc(r.reference):"")+'</div>':'<span class="pill p-mute">Scheduled</span>')+'</td><td>'+
+          (r.status!=="paid"?'<button class="small" data-paid="'+r.lo_user_id+'|'+r.pay_date+'|'+r.total+'">Mark paid</button>':'')+'</td></tr>';
+      }).join(""):'<tr><td colspan="6" class="muted">Nothing scheduled.</td></tr>';
+      $("states").innerHTML=j.states.length?j.states.map(function(s){
+        var l=STL[s.status]||["p-mute",s.status], open=s.status==="requested"||s.status==="offered";
+        var req=s.needed_by?'Needed by '+ds(s.needed_by)+'<div class="muted">License: '+esc((s.license_status||"").replace("_"," "))+'</div>'+(s.request_note?'<div class="muted">'+esc(s.request_note)+'</div>':''):'<span class="muted">Sent by THLB</span>';
+        var terms=s.setup_fee_cents!=null?'Setup '+money(s.setup_fee_cents)+' · '+money(s.monthly_fee_cents)+'/mo · starts '+ds(s.start_date)+(s.status==="paid"&&!s.sub_item_id?'<div class="pill p-bad">Monthly fee not on subscription</div>':''):'—';
+        var act=open?'<div class="row" style="gap:6px"><input id="sf'+s.id+'" placeholder="Setup $" style="width:90px" value="'+(s.setup_fee_cents!=null?s.setup_fee_cents/100:"")+'"><input id="mf'+s.id+'" placeholder="Monthly $" style="width:90px" value="'+(s.monthly_fee_cents!=null?s.monthly_fee_cents/100:"")+'"><input id="sd'+s.id+'" type="date" style="width:150px" value="'+(s.start_date||s.needed_by||"")+'"></div><button class="small" data-offer="'+s.id+'">'+(s.status==="offered"?"Update and resend":"Send addendum")+'</button><button class="small bad" data-decline="'+s.id+'">Decline</button>':
+          (s.status==="signed"||s.status==="paid"?'<a target="_blank" href="'+BASE+'/states/'+s.id+'.pdf">Signed PDF</a>':'');
+        return '<tr><td>'+esc(s.lo_name)+'</td><td>'+esc(s.name)+'</td><td><span class="pill '+l[0]+'">'+l[1]+'</span></td><td>'+req+'</td><td>'+terms+'</td><td>'+act+'</td></tr>';
+      }).join(""):'<tr><td colspan="6" class="muted">No state requests.</td></tr>';
+      var ackMap={};j.acks.forEach(function(a){if(a.version===j.handbook_version)ackMap[a.lo_user_id]=a.acked_at});
+      $("acks").innerHTML=j.users.map(function(u){return '<tr><td>'+esc(u.first_name+" "+u.last_name)+(u.demo?' <span class="pill p-warn">DEMO</span>':'')+'</td><td>'+(ackMap[u.id]?'<span class="pill p-ok">v'+esc(j.handbook_version)+' acknowledged '+ds(String(ackMap[u.id]).slice(0,10))+'</span>':'<span class="pill p-warn">v'+esc(j.handbook_version)+' not acknowledged</span>')+'</td></tr>'}).join("")||'<tr><td colspan="2" class="muted">No loan officers yet.</td></tr>';
+      if(j.announcement&&!$("anT").value&&!$("anX").value){$("anT").value=j.announcement.title||"";$("anX").value=j.announcement.text||""}
+    }).catch(function(e){msg($("lnOut"),"err",e.message)});
+  }
+  window.__opsLoad=load;
+
+  $("lnAdd").onclick=function(){var b=this;b.disabled=true;call("POST","/loans",{lo_user_id:$("lnLo").value,loan_ref:$("lnRef").value,borrower:$("lnBor").value,loan_amount:$("lnAmt").value,funded_date:$("lnDate").value,note:$("lnNote").value})
+    .then(function(r){msg($("lnOut"),"ok",r.duplicate?"That loan number is already recorded for this LO — nothing added.":"Added. Commission "+money(r.commission_cents)+", pays "+ds(r.pay_date)+".");$("lnRef").value="";$("lnBor").value="";$("lnAmt").value="";$("lnNote").value="";b.disabled=false;load()})
+    .catch(function(e){msg($("lnOut"),"err",e.message);b.disabled=false})};
+  $("bqBtn").onclick=function(){var q=$("bq").value;if(!confirm("Calculate volume bonuses for "+q+"?"))return;call("POST","/bonuses/calc",{quarter:q}).then(function(r){var n=r.results.filter(function(x){return !x.skipped}).length;msg($("bqOut"),"ok",q+": "+n+" bonus"+(n===1?"":"es")+" created."+(r.results.some(function(x){return x.skipped})?" Some were already calculated.":""));load()}).catch(function(e){msg($("bqOut"),"err",e.message)})};
+  $("soBtn").onclick=function(){var b=this;b.disabled=true;call("POST","/states/offer",{lo_user_id:$("soLo").value,state:$("soSt").value,start_date:$("soStart").value,setup_fee:$("soSetup").value,monthly_fee:$("soMonthly").value})
+    .then(function(r){msg($("soOut"),"ok","Addendum sent to the LO's Documents page"+(r.emailed?" and emailed.":"."));b.disabled=false;load()}).catch(function(e){msg($("soOut"),"err",e.message);b.disabled=false})};
+  $("anBtn").onclick=function(){call("POST","/announcement",{title:$("anT").value,text:$("anX").value}).then(function(){msg($("anOut"),"ok","Saved.")}).catch(function(e){msg($("anOut"),"err",e.message)})};
+  document.addEventListener("click",function(ev){
+    var b=ev.target.closest("button");if(!b)return;
+    if(b.dataset.claw){var note=prompt("Clawback note (lender and reason):","Lender clawback");if(note===null)return;call("POST","/loans/"+b.dataset.claw+"/clawback",{note:note}).then(function(r){msg($("lnOut"),"ok",r.deducted_from_next?"Clawback recorded. It was already paid, so it is deducted from the LO's next payout.":"Clawback recorded. Removed from its payout.");load()}).catch(function(e){msg($("lnOut"),"err",e.message)})}
+    if(b.dataset.del){if(!confirm("Delete this loan entry? Use this only for an entry made by mistake."))return;call("POST","/loans/"+b.dataset.del+"/delete").then(load).catch(function(e){msg($("lnOut"),"err",e.message)})}
+    if(b.dataset.paid){var p=b.dataset.paid.split("|");var method=prompt("Paid "+money(p[2])+" on "+ds(p[1])+". Payment method:","Direct deposit");if(method===null)return;var ref=prompt("Reference (optional):","")||"";call("POST","/payouts/mark-paid",{lo_user_id:p[0],pay_date:p[1],method:method,reference:ref}).then(function(r){msg($("runOut"),"ok","Marked paid: "+money(r.amount_cents)+".");load()}).catch(function(e){msg($("runOut"),"err",e.message)})}
+    if(b.dataset.offer){var id=b.dataset.offer;call("POST","/states/offer",{id:id,setup_fee:$("sf"+id).value,monthly_fee:$("mf"+id).value,start_date:$("sd"+id).value}).then(function(r){msg($("stOut"),"ok","Addendum sent to the LO's Documents page"+(r.emailed?" and emailed.":"."));load()}).catch(function(e){msg($("stOut"),"err",e.message)})}
+    if(b.dataset.decline){var n=prompt("Decline note shown to the LO (optional):","");if(n===null)return;call("POST","/states/"+b.dataset.decline+"/decline",{note:n}).then(load).catch(function(e){msg($("stOut"),"err",e.message)})}
+  });
+  load();
+})();
+</script>
+
 <script>
 (function(){
   var CODE = location.pathname.split("/").filter(Boolean).pop();
@@ -100,7 +215,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
         var st=u.disabled?'<span class="pill p-bad">Disabled</span>':(u.subscription_status==="active"||u.subscription_status==="trialing")?(u.cancel_at?'<span class="pill p-warn">Cancelling</span>':'<span class="pill p-ok">Active</span>'):u.subscription_status?'<span class="pill p-warn">'+esc(u.subscription_status)+'</span>':(u.sub_price_id?'<span class="pill p-mute">Not paid</span>':(u.setup_paid_at?'<span class="pill p-ok">Paid</span>':'<span class="pill p-mute">Not paid</span>'));
         var ren=u.cancel_at?"Ends "+d(u.cancel_at):(u.current_period_end?"Renews "+d(u.current_period_end):"—");
         return '<tr><td>'+esc(u.first_name+" "+u.last_name)+(u.demo?' <span class="pill p-warn">DEMO</span>':'')+'<div class="muted">since '+d(u.created_at)+'</div></td><td>'+esc(u.email)+'<div class="muted">'+esc(u.phone)+'</div>'+(u.nmls_id?'<div class="muted">NMLS '+esc(u.nmls_id)+' · '+esc(u.states||"")+'</div><div class="muted">'+esc(u.address||"")+'</div><div class="muted">Remote: '+esc(u.remote_address||"")+'</div>'+(u.entity_ein?'<div class="muted">Entity/EIN: '+esc(u.entity_ein)+'</div>':""):"")+'</td><td>'+esc(priceLabel(u.setup_price_id))+'<div>'+esc(priceLabel(u.sub_price_id))+'</div></td><td>'+st+'</td><td>'+d(u.setup_paid_at)+'</td><td>'+ren+'</td><td>'+
-          '<button class="small sec" data-act="docs" data-id="'+u.id+'">Documents</button><button class="small sec" data-act="reset" data-id="'+u.id+'">Reset link</button><button class="small sec" data-act="sync" data-id="'+u.id+'">Refresh</button>'+
+          '<button class="small sec" data-act="docs" data-id="'+u.id+'">Documents</button><button class="small sec" data-act="uploads" data-id="'+u.id+'">Uploads</button><button class="small sec" data-act="reset" data-id="'+u.id+'">Reset link</button><button class="small sec" data-act="sync" data-id="'+u.id+'">Refresh</button>'+
           (u.disabled?'<button class="small sec" data-act="enable" data-id="'+u.id+'">Enable</button>':'<button class="small bad" data-act="disable" data-id="'+u.id+'">Disable login</button>')+'</td></tr>';
       }).join(""):'<tr><td colspan="7" class="muted">No loan officers yet.</td></tr>';
 
@@ -120,6 +235,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
     var act=b.dataset.act,id=b.dataset.id; if(!act)return;
     if(act==="reset"){call("POST","/users/"+id+"/reset-link").then(function(r){$("userOut").innerHTML='<div class="msg ok">Password reset link (expires in '+r.expires_minutes+' minutes):<div class="linkbox"><input readonly value="'+esc(r.link)+'"><button class="small" onclick="__copy(this.previousElementSibling.value,this)">Copy</button></div></div>'}).catch(function(e){msg($("userOut"),"err",e.message)})}
     if(act==="docs"){call("GET","/users/"+id+"/docs").then(function(r){var h='<div class="msg ok"><strong>Signed documents</strong>';if(!r.signatures.length)h+='<div>None signed yet.</div>';r.signatures.forEach(function(x){h+='<div><a target="_blank" href="'+BASE+'/users/'+id+'/docs/'+esc(x.doc_key)+'.pdf">'+esc(x.doc_title)+'</a> — signed '+esc(new Date(x.signed_at).toLocaleString("en-US",{timeZone:"America/New_York"}))+' ET by '+esc(x.signer_name)+' ('+esc(x.tier)+', v'+esc(x.doc_version)+', '+esc(x.sig_method)+', IP '+esc(x.ip)+')</div>'});h+=r.w9?'<div><a target="_blank" href="'+BASE+'/users/'+id+'/docs/w9.pdf">W-9</a> — uploaded '+esc(d(r.w9.uploaded_at))+'</div>':'<div>W-9: not uploaded.</div>';$("userOut").innerHTML=h+'</div>'}).catch(function(e){msg($("userOut"),"err",e.message)})}
+    if(act==="uploads"){call("GET","/users/"+id+"/uploads").then(function(r){var h='<div class="msg ok"><strong>Uploads</strong>';if(!r.uploads.length)h+='<div>None.</div>';r.uploads.forEach(function(x){h+='<div><a target="_blank" href="'+BASE+'/uploads/'+x.id+'.pdf">'+esc(x.filename)+'</a> — '+esc(x.note||"")+' ('+esc(d(x.uploaded_at))+')</div>'});$("userOut").innerHTML=h+'</div>'}).catch(function(e){msg($("userOut"),"err",e.message)})}
     if(act==="sync"){b.disabled=true;call("POST","/users/"+id+"/sync").then(load).catch(function(e){msg($("userOut"),"err",e.message)})}
     if(act==="disable"){if(!confirm("Disable this LO's login? (Billing in Stripe is not changed.)"))return;call("POST","/users/"+id+"/disable",{}).then(load).catch(function(e){msg($("userOut"),"err",e.message)})}
     if(act==="enable"){call("POST","/users/"+id+"/disable",{enable:true}).then(load).catch(function(e){msg($("userOut"),"err",e.message)})}

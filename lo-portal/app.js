@@ -74,6 +74,26 @@
     "#lo-portal table{margin:0!important}" +
     "#lo-portal .lp-big{font-family:Prata,serif!important}#lo-portal .lp-foot-name{font-family:'Crimson Text',serif!important}" +
     "#lo-portal .lp-doc{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:14px;background:#fff}#lo-portal .lp-dp{font-size:13px;margin:0 0 9px;white-space:pre-wrap}#lo-portal .lp-dh{font-size:14px;font-weight:700;color:var(--navy);margin:14px 0 6px}#lo-portal .lp-pad{width:100%;max-width:600px;height:auto;border:1px dashed var(--navy);border-radius:6px;background:#fff;touch-action:none;display:block}#lo-portal .lp-devrow{margin:12px 0}#lo-portal input[type=file]{display:block;margin:6px 0}" +
+    "#lo-portal .lp-wide{max-width:1180px}" +
+    "#lo-portal .lp-head{align-items:center;margin:0 0 12px}#lo-portal .lp-head strong{color:var(--head);font-size:18px;margin-right:6px}" +
+    "#lo-portal .lp-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;border-bottom:2px solid var(--light);padding-bottom:8px}" +
+    "#lo-portal .lp-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;text-decoration:none;color:var(--navy);font-weight:600;font-size:15px}" +
+    "#lo-portal .lp-nav a:hover{background:var(--soft)}#lo-portal .lp-nav a.on{background:var(--navy);color:#fff}" +
+    "#lo-portal .lp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:0 0 18px}" +
+    "#lo-portal .lp-kpi{background:#fff;border:2px solid var(--navy);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px}" +
+    "#lo-portal .lp-kv{font-family:Prata,serif!important;font-size:26px;color:var(--head);line-height:1.2}" +
+    "#lo-portal .lp-small{font-size:13px!important}#lo-portal td.r,#lo-portal th.r{text-align:right!important}" +
+    "#lo-portal .lp-cols{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}#lo-portal .lp-col-main{flex:999 1 520px;min-width:0}#lo-portal .lp-col-side{flex:1 1 280px;min-width:0}" +
+    "#lo-portal .lp-sticky{position:sticky;top:12px}@media (max-width:900px){#lo-portal .lp-sticky{position:static}}" +
+    "#lo-portal .lp-toc .lp-link{display:block;text-align:left;margin:6px 0;text-decoration:none}" +
+    "#lo-portal .lp-bar{height:12px;border-radius:999px;background:var(--light);overflow:hidden;margin:12px 0}#lo-portal .lp-bar>div{height:12px;background:var(--blue)}" +
+    "#lo-portal .b-info{background:#e7f0f8;color:#1d4c7a}#lo-portal .b-mute{background:#eef1f4;color:#4b5563}" +
+    "#lo-portal .lp-todo{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--head);margin:0 0 8px}#lo-portal .lp-todo:hover{background:var(--soft)}" +
+    "#lo-portal .lp-hero{background:var(--navy)!important;color:#fff;display:flex;flex-direction:column;gap:6px}#lo-portal .lp-hero .lp-kv{color:#fff;font-size:34px}#lo-portal .lp-hero span{color:#fff}" +
+    "#lo-portal .lp-ul{margin:0 0 12px;padding-left:22px}#lo-portal .lp-ul li{margin:0 0 6px}" +
+    "#lo-portal .lp-row-item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}#lo-portal .lp-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#lo-portal .lp-acts .lp-btn{margin:0}#lo-portal .lp-acts .lp-link{margin:0}" +
+    "#lo-portal .lp-select,#lo-portal input[type=date]{width:100%;padding:11px 13px;border:1px solid #9fb3c6;border-radius:4px;font-family:Montserrat,sans-serif;font-size:16px;background:#fff;color:var(--head);min-height:44px}" +
+    "#lo-portal h2.lp-section{margin:26px 0 12px!important}" +
     "@media (max-width:640px){#lo-portal h1{font-size:25px!important}#lo-portal .lp-foot-in{flex-direction:column;align-items:flex-start}#lo-portal .lp-foot-name{font-size:28px}}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -111,7 +131,7 @@
     opts = opts || {};
     ROOT.innerHTML = "";
     ROOT.appendChild(h("div", { class: "lp-top" }, [h("img", { src: LOGO, alt: "Turtur Home Loans", width: "260", height: "66" })]));
-    var wrap = h("div", { class: "lp-wrap" });
+    var wrap = h("div", { class: "lp-wrap" + (opts.wide ? " lp-wide" : "") });
     if (cfg && cfg.mode === "test") wrap.appendChild(h("div", { class: "lp-test", text: "TEST MODE — no real charges. Use card 4242 4242 4242 4242, any future date, any CVC." }));
     (Array.isArray(content) ? content : [content]).forEach(function (c) { if (c) wrap.appendChild(c); });
     ROOT.appendChild(h("div", { class: "lp-main" }, [wrap]));
@@ -266,14 +286,13 @@
     if (!getTok()) return viewLogin(msg);
     loading("Loading your account…");
     api("GET", "/me").then(function (me) {
-      var parts = [];
-      if (msg) parts.push(h("div", { class: "lp-okmsg", text: msg }));
-      parts.push(h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("div", {}, [h("h1", { text: "Hi " + me.profile.first_name }), h("p", {}, [statusBadge(me)])]), h("button", { class: "lp-btn lp-sec", text: "Log out", onclick: logout })]),
-        me.plan.payment_pending ? h("p", { class: "lp-muted", text: "Your first payment is processing. Bank (ACH) payments can take up to 4 business days to clear." }) : null]));
-
+      ME = me;
       if (me.docs && me.docs.required && !me.docs.complete) return viewDocs(msg);
-      if (me.demo) return demoPaid() ? viewDemoAccount(me, msg) : viewDemoPay(me);
-      if (me.plan.needs_payment) {
+      if (me.demo && !demoPaid()) return viewDemoPay(me);
+      if (!me.demo && me.plan.needs_payment) {
+        var parts = [];
+        if (msg) parts.push(h("div", { class: "lp-okmsg", text: msg }));
+        parts.push(h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("div", {}, [h("h1", { text: "Hi " + me.profile.first_name }), h("p", {}, [statusBadge(me)])]), h("button", { class: "lp-btn lp-sec", text: "Log out", onclick: logout })])]));
         var box = h("div", { class: "lp-checkout" });
         parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Complete your payment" }), itemsList(me.plan.items.filter(function (i) { return !(i.kind === "setup" && me.plan.setup_paid_at); })),
           h("p", { class: "lp-muted", style: "margin-top:12px", text: "Your card or bank details go directly to Stripe, our payment processor. Turtur Home Loans never sees your full card number." }), box]));
@@ -281,79 +300,407 @@
         mountCheckout(box, "/checkout");
         return;
       }
-
-      var s = me.subscription;
-      var subCard = h("div", { class: "lp-card" }, [h("h2", { text: "Subscription" })]);
-      var subItem = me.plan.items.filter(function (i) { return i.kind === "subscription"; })[0];
-      if (subItem) subCard.appendChild(h("p", {}, [h("span", { class: "lp-big", text: money(subItem.amount, subItem.currency) }), h("span", { class: "lp-muted", text: " / " + subItem.interval + " — " + subItem.name })]));
-      if (s && s.cancel_at) {
-        subCard.appendChild(h("p", { text: "Cancellation notice received. Your subscription ends on " + dateStr(s.cancel_at) + "." }));
-        var undo = h("button", { class: "lp-btn lp-sec", text: "Keep my subscription", onclick: function () {
-          busy(undo, true, "Keep my subscription");
-          api("POST", "/cancel/undo").then(function () { viewAccount("Your cancellation was withdrawn. Your subscription continues."); }).catch(function (e) { subCard.appendChild(errBox(e.message)); busy(undo, false, "Keep my subscription"); });
-        } });
-        subCard.appendChild(undo);
-      } else if (me.upcoming) {
-        subCard.appendChild(h("p", { text: "Next charge: " + money(me.upcoming.amount, me.upcoming.currency) + " on " + dateStr(me.upcoming.date) + "." }));
-      }
-      if (me.plan.setup_paid_at) subCard.appendChild(h("p", { class: "lp-muted", text: "Setup fee paid " + dateStr(me.plan.setup_paid_at) + "." }));
-
-      var pmCard = h("div", { class: "lp-card" }, [h("h2", { text: "Payment method" })]);
-      var pm = me.payment_method;
-      pmCard.appendChild(h("p", { text: !pm ? "No payment method on file." : pm.type === "card" ? (pm.brand.charAt(0).toUpperCase() + pm.brand.slice(1)) + " ending in " + pm.last4 + " (expires " + pm.exp + ")" : pm.type === "bank" ? (pm.bank || "Bank account") + " ending in " + pm.last4 : pm.type }));
-      if (s && (s.status === "past_due" || s.status === "unpaid")) pmCard.appendChild(errBox("Your last payment did not go through. Update your payment method below and we'll retry it right away."));
-      var pmBox = h("div", { class: "lp-checkout", style: "display:none" });
-      var pmBtn = h("button", { class: "lp-btn", text: "Update payment method", onclick: function () {
-        pmBtn.style.display = "none"; pmCancel.style.display = ""; pmBox.style.display = "";
-        mountCheckout(pmBox, "/payment-method/session");
-      } });
-      var pmCancel = h("button", { class: "lp-btn lp-sec", style: "display:none", text: "Close", onclick: function () {
-        destroyCheckout(); pmBox.innerHTML = ""; pmBox.style.display = "none"; pmCancel.style.display = "none"; pmBtn.style.display = "";
-      } });
-      pmCard.appendChild(pmBtn); pmCard.appendChild(pmCancel); pmCard.appendChild(pmBox);
-
-      parts.push(h("div", { class: "lp-grid" }, [subCard, pmCard]));
-
-      var invCard = h("div", { class: "lp-card" }, [h("h2", { text: "Billing history" })]);
-      if (!me.invoices.length) invCard.appendChild(h("p", { class: "lp-muted", text: "No invoices yet." }));
-      else {
-        var tb = h("tbody");
-        me.invoices.forEach(function (i) {
-          var link = i.url ? h("a", { href: i.url, target: "_blank", rel: "noopener", text: "View" }) : "";
-          var pdf = i.pdf ? h("a", { href: i.pdf, target: "_blank", rel: "noopener", text: "PDF", style: "margin-left:10px" }) : "";
-          tb.appendChild(h("tr", {}, [h("td", { text: dateStr(i.date) }), h("td", { text: i.number || "—" }), h("td", { text: money(i.status === "paid" ? i.amount_paid : i.amount_due, i.currency) }),
-            h("td", { text: i.status === "paid" ? "Paid" : i.status === "open" ? "Due" : i.status === "void" ? "Void" : i.status === "uncollectible" ? "Unpaid" : i.status }), h("td", {}, [link, pdf])]));
-        });
-        invCard.appendChild(h("div", { class: "lp-scroll" }, [h("table", {}, [h("thead", {}, [h("tr", {}, [h("th", { text: "Date" }), h("th", { text: "Invoice" }), h("th", { text: "Amount" }), h("th", { text: "Status" }), h("th", { text: "" })])]), tb])]));
-      }
-      parts.push(invCard);
-
-      var acct = h("div", { class: "lp-card" }, [h("h2", { text: "Account" }),
-        h("p", { text: me.profile.first_name + " " + me.profile.last_name + " · " + me.profile.email + " · " + me.profile.phone }),
-        h("p", { class: "lp-muted", text: "Terms accepted " + dateStr(me.agreement.accepted_at) + " (version " + me.agreement.version + ")." })]);
-      var termsBox = h("div", { class: "lp-terms", style: "display:none", text: me.agreement.text });
-      acct.appendChild(h("button", { class: "lp-link", type: "button", text: "View platform terms", onclick: function () { termsBox.style.display = termsBox.style.display === "none" ? "" : "none"; } }));
-      acct.appendChild(termsBox);
-      if (s && !s.cancel_at && ["active", "trialing", "past_due", "unpaid"].indexOf(s.status) !== -1) {
-        var confirmBox = h("div", { style: "display:none;margin-top:12px" });
-        var cBtn = h("button", { class: "lp-btn lp-danger", text: "Cancel subscription", onclick: function () { cBtn.style.display = "none"; confirmBox.style.display = ""; } });
-        var yes = h("button", { class: "lp-btn lp-danger", text: "Yes, give 30-day cancellation notice", onclick: function () {
-          busy(yes, true, "Yes, give 30-day cancellation notice");
-          api("POST", "/cancel").then(function (j) { viewAccount("Cancellation notice received. Your subscription ends on " + dateStr(j.cancel_at) + "."); })
-            .catch(function (e) { confirmBox.appendChild(errBox(e.message)); busy(yes, false, "Yes, give 30-day cancellation notice"); });
-        } });
-        var no = h("button", { class: "lp-btn lp-sec", text: "Never mind", onclick: function () { confirmBox.style.display = "none"; cBtn.style.display = ""; } });
-        confirmBox.appendChild(h("p", { text: "Cancellation requires 30 days' notice. Your subscription will end at the close of the first billing period that ends at least 30 days from today, and that period is billed as normal. Fees are not refunded or prorated." }));
-        confirmBox.appendChild(yes); confirmBox.appendChild(no);
-        acct.appendChild(h("div", {}, [cBtn])); acct.appendChild(confirmBox);
-      }
-      var dcard = docsCard(me); if (dcard) parts.push(dcard);
-      parts.push(acct);
-      shell(parts, { loggedIn: true });
+      route(msg);
     }).catch(function (e) {
       if (e.status === 401) return viewLogin("Please log in.");
       shell(h("div", { class: "lp-card" }, [errBox(e.message), h("button", { class: "lp-btn", onclick: function () { viewAccount(); }, text: "Try again" })]), { loggedIn: true });
     });
+  }
+
+  // ---------- portal (after signup is complete) ----------
+  var ME = null;
+  var TABS = [["home", "Home"], ["commission", "Commission"], ["payroll", "Payroll"], ["documents", "Documents"], ["handbook", "Handbook"]];
+  function curTab() { var t = (location.hash || "").replace(/^#\/?/, "").split("/")[0]; return TABS.some(function (x) { return x[0] === t; }) ? t : "home"; }
+  function go(tab, msg) { if (curTab() === tab && location.hash) route(msg); else { PENDING_MSG = msg || null; location.hash = "#/" + tab; } }
+  var PENDING_MSG = null;
+  window.addEventListener("hashchange", function () { if (ME && getTok()) { var m = PENDING_MSG; PENDING_MSG = null; route(m); } });
+  function route(msg) {
+    destroyCheckout();
+    var t = curTab();
+    if (t === "commission") return tabCommission(msg);
+    if (t === "payroll") return tabPayroll(msg);
+    if (t === "documents") return tabDocuments(msg);
+    if (t === "handbook") return tabHandbook(msg);
+    return tabHome(msg);
+  }
+  function portal(active, content, msg) {
+    var nav = h("nav", { class: "lp-nav", "aria-label": "Portal" }, TABS.map(function (x) {
+      return h("a", { href: "#/" + x[0], class: x[0] === active ? "on" : null, "aria-current": x[0] === active ? "page" : null, text: x[1] });
+    }));
+    var head = h("div", { class: "lp-hello lp-head" }, [h("div", {}, [h("div", { class: "lp-muted", text: "Loan Officer Portal" }), h("strong", { text: ME.profile.first_name + " " + ME.profile.last_name }), " ", statusBadge(ME)]),
+      h("button", { class: "lp-btn lp-sec", text: "Log out", onclick: logout })]);
+    var parts = [ME.demo ? demoBanner() : null, head, nav];
+    if (msg) parts.push(h("div", { class: "lp-okmsg", text: msg }));
+    shell(parts.concat(content), { loggedIn: true, wide: true });
+  }
+  function tabLoading(active, text) { portal(active, [h("div", { class: "lp-card" }, [h("p", { text: text || "Loading…" })])]); }
+  function tabError(active, e, retry) {
+    if (e.status === 401) return viewLogin("Please log in.");
+    portal(active, [h("div", { class: "lp-card" }, [errBox(e.message), h("button", { class: "lp-btn", onclick: retry, text: "Try again" })])]);
+  }
+  function kpi(label, value, note) { return h("div", { class: "lp-kpi" }, [h("span", { class: "lp-muted", text: label }), h("span", { class: "lp-kv", text: value }), note ? h("span", { class: "lp-muted lp-small", text: note }) : null]); }
+  function shortMoney(c) { var d = Number(c || 0) / 100; if (d >= 1000000) return "$" + (d / 1000000).toFixed(2).replace(/\.?0+$/, "") + "M"; return money(c); }
+  function dStr(s) { if (!s) return "—"; var p = String(s).slice(0, 10).split("-"); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }); }
+  function pctStr(bp) { return (bp / 100).toFixed(2) + "%"; }
+  function badge(cls, text) { return h("span", { class: "lp-badge " + cls, text: text }); }
+  var LOAN_ST = { scheduled: ["b-info", "Scheduled"], paid: ["b-ok", "Paid"], clawed_back: ["b-bad", "Clawed back"] };
+  function bonusBar(s) {
+    var vol = s.quarter_volume, max = s.tier2, w = Math.min(100, Math.round(vol * 100 / max));
+    var c = h("div", { class: "lp-card" }, [h("h2", { text: s.quarter.replace("-", " ") + " volume bonus" }),
+      h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: "Funded volume this quarter" }), h("strong", { text: money(vol) })])]),
+      h("div", { class: "lp-bar", role: "img", "aria-label": money(vol) + " of " + money(max) }, [h("div", { style: "width:" + w + "%" })]),
+      h("div", { class: "lp-items" }, [
+        h("div", {}, [h("span", { text: "Bonus 1 — " + money(s.tier1) + " · additional 0.25%" }), vol >= s.tier1 ? badge("b-ok", "Reached") : badge("b-mute", money(s.tier1 - vol) + " to go")]),
+        h("div", {}, [h("span", { text: "Bonus 2 — " + money(s.tier2) + " · further 0.25%" }), vol >= s.tier2 ? badge("b-ok", "Reached") : badge("b-mute", money(s.tier2 - vol) + " to go")])]),
+      h("p", { class: "lp-muted lp-small", style: "margin-top:10px", text: "The bonus is calculated on the quarter's entire funded volume. At today's volume it would be " + money(s.bonus_estimate) + ", paid " + dStr(s.bonus_pay_date) + ". Volume resets each quarter." })]);
+    return c;
+  }
+  function loansTable(loans, full) {
+    if (!loans.length) return h("p", { class: "lp-muted", text: "No funded loans yet." });
+    var head = ["Loan", "Funded", "Loan amount"].concat(full ? ["Rate"] : []).concat(["Commission", "Pay date", "Status"]);
+    var tb = h("tbody", {}, loans.map(function (l) {
+      var st = LOAN_ST[l.status] || ["b-mute", l.status];
+      var cells = [h("td", {}, [h("strong", { text: l.loan_ref }), l.borrower ? h("div", { class: "lp-muted lp-small", text: l.borrower }) : null]), h("td", { text: dStr(l.funded) }), h("td", { class: "r", text: money(l.amount) })];
+      if (full) cells.push(h("td", { class: "r", text: pctStr(l.rate_bp) }));
+      cells.push(h("td", { class: "r", style: l.status === "clawed_back" ? "text-decoration:line-through" : null, text: money(l.commission) }), h("td", { text: dStr(l.pay_date) }), h("td", {}, [badge(st[0], st[1])]));
+      return h("tr", {}, cells);
+    }));
+    return h("div", { class: "lp-scroll" }, [h("table", {}, [h("thead", {}, [h("tr", {}, head.map(function (x) { return h("th", { class: /amount|Rate|Commission/.test(x) ? "r" : null, text: x }); }))]), tb])]);
+  }
+
+  // ----- Home -----
+  function tabHome(msg) {
+    tabLoading("home");
+    api("GET", "/hub").then(function (d) {
+      var s = d.summary, c = [];
+      c.push(h("div", { class: "lp-kpis" }, [
+        kpi("Loans funded this quarter", String(s.quarter_loans), money(s.quarter_volume) + " volume"),
+        kpi("Commission this quarter", money(s.quarter_commission), "0.75% of each funded loan"),
+        kpi("Next payout", s.next_payout ? money(s.next_payout.amount) : "—", s.next_payout ? dStr(s.next_payout.pay_date) : "Nothing scheduled"),
+        kpi("Paid this year", money(s.paid_ytd), s.payouts_ytd + " payout" + (s.payouts_ytd === 1 ? "" : "s"))]));
+      var todo = h("div", { class: "lp-card" }, [h("h2", { text: "To do" })]);
+      if (!d.todos.length) todo.appendChild(h("p", { class: "lp-muted", text: "You're all caught up." }));
+      d.todos.forEach(function (t) { todo.appendChild(h("a", { class: "lp-todo", href: "#/" + t.tab }, [h("span", { text: t.label }), badge("b-warn", t.tag)])); });
+      var right = [todo];
+      if (d.announcement && (d.announcement.title || d.announcement.text)) right.push(h("div", { class: "lp-card" }, [h("h2", { text: "From Turtur Home Loans" }), d.announcement.title ? h("p", {}, [h("strong", { text: d.announcement.title })]) : null, h("p", { style: "white-space:pre-wrap", text: d.announcement.text || "" }), h("p", { class: "lp-muted lp-small", text: "Posted " + dateStr(d.announcement.posted_at) })]));
+      right.push(h("div", { class: "lp-card" }, [h("h2", { text: "Active states" })].concat(d.active_states.map(function (x) { return h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: x.name }), h("span", { class: "lp-muted", text: x.note })])]); }))));
+      c.push(h("div", { class: "lp-cols" }, [
+        h("div", { class: "lp-col-main" }, [h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("h2", { text: "Recent funded loans" }), h("a", { href: "#/commission", class: "lp-small", text: "All commission" })]), loansTable(d.loans, false)]), bonusBar(s)]),
+        h("div", { class: "lp-col-side" }, right)]));
+      portal("home", c, msg);
+    }).catch(function (e) { tabError("home", e, function () { tabHome(); }); });
+  }
+
+  // ----- Commission -----
+  function tabCommission(msg, quarter) {
+    tabLoading("commission");
+    api("GET", "/commission" + (quarter ? "?quarter=" + encodeURIComponent(quarter) : "")).then(function (d) {
+      var c = [];
+      var sel = h("select", { id: "lp-q", class: "lp-select" }, d.quarters.map(function (q) { return h("option", { value: q, selected: q === d.quarter ? "selected" : null, text: q.replace("-", " ") }); }));
+      sel.addEventListener("change", function () { tabCommission(null, sel.value); });
+      var comm = d.loans.filter(function (l) { return l.status !== "clawed_back"; }).reduce(function (t, l) { return t + l.commission; }, 0);
+      c.push(h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("div", {}, [h("h1", { text: "Commission" }), h("p", { class: "lp-muted", text: "0.75% of the funded loan amount on every funded loan, plus quarterly volume bonuses." })]),
+        h("div", {}, [h("label", { for: "lp-q", text: "Quarter" }), sel])])]));
+      c.push(h("div", { class: "lp-kpis" }, [
+        kpi("Funded volume", money(d.volume), d.loans.filter(function (l) { return l.status !== "clawed_back"; }).length + " loans"),
+        kpi("Base commission", money(comm), "0.75%"),
+        kpi("Volume bonus", d.bonus ? money(d.bonus.amount) : money(d.bonus_estimate), d.bonus ? (d.bonus.status === "paid" ? "Paid " : "Pays ") + dStr(d.bonus.pay_date) : (d.bonus_rate_bp ? "Estimate · pays " + dStr(d.bonus_pay_date) : "Below $1,000,000")),
+        kpi("Pay rate this quarter", pctStr(75 + d.bonus_rate_bp), d.bonus_rate_bp === 50 ? "Bonus 2 reached" : d.bonus_rate_bp === 25 ? "Bonus 1 reached" : "Base rate")]));
+      c.push(h("div", { class: "lp-card" }, [h("h2", { text: "Funded loans — " + dStr(d.range.start) + " to " + dStr(d.range.end) }), loansTable(d.loans, true)]));
+      if (d.quarter === d.summary.quarter) c.push(bonusBar(d.summary));
+      if (d.adjustments.length) c.push(h("div", { class: "lp-card" }, [h("h2", { text: "Adjustments" }), h("div", { class: "lp-scroll" }, [h("table", {}, [h("thead", {}, [h("tr", {}, [h("th", { text: "Reason" }), h("th", { text: "Pay date" }), h("th", { class: "r", text: "Amount" })])]),
+        h("tbody", {}, d.adjustments.map(function (a) { return h("tr", {}, [h("td", { text: a.reason }), h("td", { text: dStr(a.pay_date) }), h("td", { class: "r", text: money(a.amount) })]); }))])])]));
+      c.push(h("div", { class: "lp-card" }, [h("h2", { text: "How commission is paid" }), h("ul", { class: "lp-ul" }, [
+        h("li", { text: "Base commission is paid on the 15th and 30th for loans funded at least 7 business days before that pay date. In months without a 30th, the second pay date is the last day of the month." }),
+        h("li", { text: "Quarterly bonus: an additional 0.25% at $1,000,000 funded in the quarter, and a further 0.25% at $3,000,000, on the quarter's entire funded volume. Paid with the first commission payment after the quarter ends." }),
+        h("li", { text: "A lender clawback reverses that loan's commission and recalculates the quarter's bonus. Amounts already paid are deducted from your next payout." })]),
+        h("p", { class: "lp-muted lp-small", text: "Questions about a loan: info@turturhomeloans.com · (754) 224-5704" })]));
+      portal("commission", c, msg);
+    }).catch(function (e) { tabError("commission", e, function () { tabCommission(); }); });
+  }
+
+  // ----- Payroll -----
+  function tabPayroll(msg) {
+    tabLoading("payroll");
+    Promise.all([api("GET", "/payouts"), api("GET", "/me"), api("GET", "/states")]).then(function (r) {
+      var d = r[0]; ME = r[1]; var states = r[2];
+      var s = d.summary, c = [];
+      c.push(h("div", { class: "lp-card" }, [h("h1", { text: "Payroll" }), h("p", { class: "lp-muted", text: "Your commission payouts, tax forms and platform subscription." })]));
+      var next = h("div", { class: "lp-card lp-hero" }, [h("span", { text: "Next payout" }), h("span", { class: "lp-kv", text: s.next_payout ? money(s.next_payout.amount) : "—" }),
+        h("span", { text: s.next_payout ? dStr(s.next_payout.pay_date) + " · " + s.next_payout.count + " item" + (s.next_payout.count === 1 ? "" : "s") : "Nothing scheduled yet" })]);
+      var method = h("div", { class: "lp-card" }, [h("h2", { text: "How you're paid" }), h("p", { text: "Commission is paid by direct deposit on the 15th and 30th." }),
+        h("p", { class: "lp-muted lp-small", text: "To change your deposit account, contact Turtur Home Loans at info@turturhomeloans.com." })]);
+      c.push(h("div", { class: "lp-grid" }, [next, method]));
+      var hist = h("div", { class: "lp-card" }, [h("h2", { text: "Payouts" })]);
+      if (!d.runs.length) hist.appendChild(h("p", { class: "lp-muted", text: "No payouts yet." }));
+      else hist.appendChild(h("div", { class: "lp-scroll" }, [h("table", {}, [h("thead", {}, [h("tr", {}, [h("th", { text: "Pay date" }), h("th", { text: "Included" }), h("th", { class: "r", text: "Amount" }), h("th", { text: "Status" })])]),
+        h("tbody", {}, d.runs.map(function (x) {
+          return h("tr", {}, [h("td", { text: dStr(x.pay_date) }), h("td", {}, x.items.map(function (i) { return h("div", { class: "lp-small", text: i.label + " — " + money(i.amount) }); })),
+            h("td", { class: "r", text: money(x.status === "paid" ? x.paid_amount : x.total) }), h("td", {}, [x.status === "paid" ? badge("b-ok", "Paid") : badge("b-info", "Scheduled")])]);
+        }))])]));
+      c.push(hist);
+      c.push(h("div", { class: "lp-card" }, [h("h2", { text: "Tax forms" }),
+        h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: "Form W-9" }), d.w9_on_file ? badge("b-ok", "On file") : badge("b-warn", "Not on file")]),
+          h("div", {}, [h("span", { text: "Paid to you in " + new Date().getFullYear() }), h("strong", { text: money(s.paid_ytd) })]),
+          h("div", {}, [h("span", { text: "Form 1099-NEC" }), h("span", { class: "lp-muted", text: "Sent each January for the prior year" })])])]));
+      billingParts(ME, states).forEach(function (x) { c.push(x); });
+      portal("payroll", c, msg);
+    }).catch(function (e) { tabError("payroll", e, function () { tabPayroll(); }); });
+  }
+
+  function billingParts(me, states) {
+    var out = [h("h2", { class: "lp-section", text: "Platform subscription" })];
+    var paidStates = ((states && states.states) || []).filter(function (x) { return x.status === "paid"; });
+    if (me.demo) {
+      var sub0 = me.plan.items.filter(function (i) { return i.kind === "subscription"; })[0];
+      out.push(h("div", { class: "lp-grid" }, [
+        h("div", { class: "lp-card" }, [h("h2", { text: "Subscription" }), sub0 ? h("p", {}, [h("span", { class: "lp-big", text: money(sub0.amount, sub0.currency) }), h("span", { class: "lp-muted", text: " / month — " + sub0.name })]) : null, h("p", { class: "lp-muted", text: "Demo account — nothing is billed." })]),
+        h("div", { class: "lp-card" }, [h("h2", { text: "Payment method" }), h("p", { text: "Visa ending in 4242 (demo)" })])]));
+      return out;
+    }
+    var s = me.subscription;
+    var subCard = h("div", { class: "lp-card" }, [h("h2", { text: "Subscription" })]);
+    var subItem = me.plan.items.filter(function (i) { return i.kind === "subscription"; })[0];
+    if (subItem) subCard.appendChild(h("p", {}, [h("span", { class: "lp-big", text: money(subItem.amount, subItem.currency) }), h("span", { class: "lp-muted", text: " / " + subItem.interval + " — " + subItem.name })]));
+    paidStates.forEach(function (x) { subCard.appendChild(h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: "Additional state: " + x.name }), h("strong", { text: money(x.monthly_fee_cents) + " / month" })])])); });
+    if (s && s.cancel_at) {
+      subCard.appendChild(h("p", { text: "Cancellation notice received. Your subscription ends on " + dateStr(s.cancel_at) + "." }));
+      var undo = h("button", { class: "lp-btn lp-sec", text: "Keep my subscription", onclick: function () {
+        busy(undo, true, "Keep my subscription");
+        api("POST", "/cancel/undo").then(function () { go("payroll", "Your cancellation was withdrawn. Your subscription continues."); }).catch(function (e) { subCard.appendChild(errBox(e.message)); busy(undo, false, "Keep my subscription"); });
+      } });
+      subCard.appendChild(undo);
+    } else if (me.upcoming) {
+      subCard.appendChild(h("p", { style: "margin-top:10px", text: "Next charge: " + money(me.upcoming.amount, me.upcoming.currency) + " on " + dateStr(me.upcoming.date) + "." }));
+    }
+    if (me.plan.setup_paid_at) subCard.appendChild(h("p", { class: "lp-muted", text: "Setup fee paid " + dateStr(me.plan.setup_paid_at) + "." }));
+
+    var pmCard = h("div", { class: "lp-card" }, [h("h2", { text: "Payment method" })]);
+    var pm = me.payment_method;
+    pmCard.appendChild(h("p", { text: !pm ? "No payment method on file." : pm.type === "card" ? (pm.brand.charAt(0).toUpperCase() + pm.brand.slice(1)) + " ending in " + pm.last4 + " (expires " + pm.exp + ")" : pm.type === "bank" ? (pm.bank || "Bank account") + " ending in " + pm.last4 : pm.type }));
+    if (s && (s.status === "past_due" || s.status === "unpaid")) pmCard.appendChild(errBox("Your last payment did not go through. Update your payment method below and we'll retry it right away."));
+    var pmBox = h("div", { class: "lp-checkout", style: "display:none" });
+    var pmBtn = h("button", { class: "lp-btn", text: "Update payment method", onclick: function () { pmBtn.style.display = "none"; pmCancel.style.display = ""; pmBox.style.display = ""; mountCheckout(pmBox, "/payment-method/session"); } });
+    var pmCancel = h("button", { class: "lp-btn lp-sec", style: "display:none", text: "Close", onclick: function () { destroyCheckout(); pmBox.innerHTML = ""; pmBox.style.display = "none"; pmCancel.style.display = "none"; pmBtn.style.display = ""; } });
+    pmCard.appendChild(pmBtn); pmCard.appendChild(pmCancel); pmCard.appendChild(pmBox);
+    out.push(h("div", { class: "lp-grid" }, [subCard, pmCard]));
+
+    var invCard = h("div", { class: "lp-card" }, [h("h2", { text: "Billing history" })]);
+    if (!me.invoices.length) invCard.appendChild(h("p", { class: "lp-muted", text: "No invoices yet." }));
+    else {
+      var tb = h("tbody");
+      me.invoices.forEach(function (i) {
+        var link = i.url ? h("a", { href: i.url, target: "_blank", rel: "noopener", text: "View" }) : "";
+        var pdf = i.pdf ? h("a", { href: i.pdf, target: "_blank", rel: "noopener", text: "PDF", style: "margin-left:10px" }) : "";
+        tb.appendChild(h("tr", {}, [h("td", { text: dateStr(i.date) }), h("td", { text: i.number || "—" }), h("td", { text: money(i.status === "paid" ? i.amount_paid : i.amount_due, i.currency) }),
+          h("td", { text: i.status === "paid" ? "Paid" : i.status === "open" ? "Due" : i.status === "void" ? "Void" : i.status === "uncollectible" ? "Unpaid" : i.status }), h("td", {}, [link, pdf])]));
+      });
+      invCard.appendChild(h("div", { class: "lp-scroll" }, [h("table", {}, [h("thead", {}, [h("tr", {}, [h("th", { text: "Date" }), h("th", { text: "Invoice" }), h("th", { text: "Amount" }), h("th", { text: "Status" }), h("th", { text: "" })])]), tb])]));
+    }
+    out.push(invCard);
+
+    var acct = h("div", { class: "lp-card" }, [h("h2", { text: "Account" }),
+      h("p", { text: me.profile.first_name + " " + me.profile.last_name + " · " + me.profile.email + " · " + me.profile.phone }),
+      h("p", { class: "lp-muted", text: "Terms accepted " + dateStr(me.agreement.accepted_at) + " (version " + me.agreement.version + ")." })]);
+    var termsBox = h("div", { class: "lp-terms", style: "display:none", text: me.agreement.text });
+    acct.appendChild(h("button", { class: "lp-link", type: "button", text: "View platform terms", onclick: function () { termsBox.style.display = termsBox.style.display === "none" ? "" : "none"; } }));
+    acct.appendChild(termsBox);
+    if (s && !s.cancel_at && ["active", "trialing", "past_due", "unpaid"].indexOf(s.status) !== -1) {
+      var confirmBox = h("div", { style: "display:none;margin-top:12px" });
+      var cBtn = h("button", { class: "lp-btn lp-danger", text: "Cancel subscription", onclick: function () { cBtn.style.display = "none"; confirmBox.style.display = ""; } });
+      var yes = h("button", { class: "lp-btn lp-danger", text: "Yes, give 30-day cancellation notice", onclick: function () {
+        busy(yes, true, "Yes, give 30-day cancellation notice");
+        api("POST", "/cancel").then(function (j) { go("payroll", "Cancellation notice received. Your subscription ends on " + dateStr(j.cancel_at) + "."); })
+          .catch(function (e) { confirmBox.appendChild(errBox(e.message)); busy(yes, false, "Yes, give 30-day cancellation notice"); });
+      } });
+      var no = h("button", { class: "lp-btn lp-sec", text: "Never mind", onclick: function () { confirmBox.style.display = "none"; cBtn.style.display = ""; } });
+      confirmBox.appendChild(h("p", { text: "Cancellation requires 30 days' notice. Your subscription will end at the close of the first billing period that ends at least 30 days from today, and that period is billed as normal. Fees are not refunded or prorated." }));
+      confirmBox.appendChild(yes); confirmBox.appendChild(no);
+      acct.appendChild(h("div", {}, [cBtn])); acct.appendChild(confirmBox);
+    }
+    out.push(acct);
+    return out;
+  }
+
+  // ----- Documents -----
+  var ST_LABEL = { requested: ["b-info", "Requested — THLB reviewing"], offered: ["b-warn", "Awaiting your signature"], signed: ["b-warn", "Signed — payment due"], paid: ["b-ok", "Paid"], declined: ["b-mute", "Declined"] };
+  function tabDocuments(msg) {
+    tabLoading("documents");
+    Promise.all([api("GET", "/states"), api("GET", "/uploads")]).then(function (r) {
+      var st = r[0], ups = r[1].uploads, c = [];
+      c.push(h("div", { class: "lp-card" }, [h("h1", { text: "Documents" }), h("p", { class: "lp-muted", text: "Everything you signed or uploaded, kept in one place." })]));
+      var files = (ME.docs && ME.docs.files) || [];
+      var signed = h("div", { class: "lp-card" }, [h("h2", { text: "Signed agreements" })]);
+      if (!files.length) signed.appendChild(h("p", { class: "lp-muted", text: "Your signed agreements are on file with Turtur Home Loans. Contact us for a copy." }));
+      files.forEach(function (x) { signed.appendChild(h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: x.title }), h("button", { class: "lp-link", type: "button", text: "View signed PDF", onclick: function () { openPdf("/docs/" + x.key + "/pdf"); } })])])); });
+      c.push(signed);
+
+      var stc = h("div", { class: "lp-card" }, [h("h2", { text: "State addendums" })]);
+      if (!st.states.length) stc.appendChild(h("p", { class: "lp-muted", text: "None yet. To originate in a state beyond Florida, send a request below." }));
+      st.states.forEach(function (x) {
+        var lab = ST_LABEL[x.status] || ["b-mute", x.status];
+        var acts = [];
+        if (x.status === "offered") acts.push(h("button", { class: "lp-btn", type: "button", text: "Review and sign", onclick: function () { viewStateSign(x.id); } }));
+        if (x.status === "signed") acts.push(h("button", { class: "lp-btn", type: "button", text: "Pay " + money(x.setup_fee_cents + x.monthly_fee_cents), onclick: function () { viewStateSign(x.id); } }));
+        if (x.status === "signed" || x.status === "paid") acts.push(h("button", { class: "lp-link", type: "button", text: "View signed PDF", onclick: function () { openPdf("/states/" + x.id + "/pdf"); } }));
+        var detail = x.status === "requested" ? "Needed by " + dStr(x.needed_by) : x.status === "declined" ? (x.decline_note || "") : "Setup " + money(x.setup_fee_cents) + " · " + money(x.monthly_fee_cents) + " / month · starts " + dStr(x.start_date);
+        stc.appendChild(h("div", { class: "lp-row-item" }, [h("div", {}, [h("strong", { text: "Exhibit D — " + x.name }), h("div", { class: "lp-muted lp-small", text: detail })]), h("div", { class: "lp-acts" }, [badge(lab[0], lab[1])].concat(acts))]));
+      });
+      c.push(stc);
+
+      var act = h("div", { class: "lp-card" }, [h("h2", { text: "Active states" })].concat(st.active.map(function (x) { return h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: x.name }), h("span", { class: "lp-muted", text: x.note })])]); })));
+      var err = h("div"), ok = h("div");
+      var sSel = h("select", { id: "lp-st", class: "lp-select" }, [h("option", { value: "", text: "Choose a state" })].concat(st.choices.map(function (x) { return h("option", { value: x.code, text: x.name }); })));
+      var need = h("input", { type: "date", id: "lp-need" });
+      var lic = h("select", { id: "lp-lic", class: "lp-select" }, [h("option", { value: "", text: "Choose" }), h("option", { value: "licensed", text: "Licensed" }), h("option", { value: "applying", text: "Applying" }), h("option", { value: "not_started", text: "Not started" })]);
+      var note = h("input", { type: "text", id: "lp-stnote", maxlength: "500" });
+      var rb = h("button", { class: "lp-btn", type: "button", text: "Send request" });
+      rb.addEventListener("click", function () {
+        err.innerHTML = ""; busy(rb, true, "Send request");
+        api("POST", "/states/request", { state: sSel.value, needed_by: need.value, license_status: lic.value, note: note.value })
+          .then(function () { go("documents", "Request sent. Turtur Home Loans will review it and send your addendum with the fees and start date."); })
+          .catch(function (e) { err.appendChild(errBox(e.message)); busy(rb, false, "Send request"); });
+      });
+      var req = h("div", { class: "lp-card" }, [h("h2", { text: "Request another state" }), h("p", { class: "lp-muted lp-small", text: "Each request is reviewed case by case. If approved, you receive an addendum with the state setup fee, the additional monthly fee and the start date to sign." }),
+        h("div", { class: "lp-row" }, [h("div", {}, [h("label", { for: "lp-st", text: "State" }), sSel]), h("div", {}, [h("label", { for: "lp-need", text: "Date you need it" }), need]), h("div", {}, [h("label", { for: "lp-lic", text: "License status in that state" }), lic])]),
+        h("label", { for: "lp-stnote", text: "Note (optional)" }), note, rb, err, ok]);
+      c.push(h("div", { class: "lp-grid" }, [act, req]));
+
+      var comp = h("div", { class: "lp-card" }, [h("h2", { text: "Compliance documents" }),
+        h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: "Form W-9" }), (ME.docs && ME.docs.w9) ? badge("b-ok", "On file") : badge("b-mute", "On file with THLB")])])]);
+      c.push(comp);
+
+      var upc = h("div", { class: "lp-card" }, [h("h2", { text: "Your uploads" })]);
+      ups.forEach(function (x) { upc.appendChild(h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: x.filename + (x.note ? " — " + x.note : "") }), h("button", { class: "lp-link", type: "button", text: "View", onclick: function () { openPdf("/uploads/" + x.id); } })])])); });
+      var uf = h("input", { type: "file", accept: "application/pdf,.pdf", id: "lp-up" }), un = h("input", { type: "text", id: "lp-upnote", maxlength: "200" }), uerr = h("div");
+      var ub = h("button", { class: "lp-btn", type: "button", text: "Upload" });
+      ub.addEventListener("click", function () {
+        uerr.innerHTML = "";
+        var f = uf.files && uf.files[0];
+        if (!f) return uerr.appendChild(errBox("Choose a PDF."));
+        if (f.size > 4 * 1024 * 1024) return uerr.appendChild(errBox("The file is larger than 4 MB."));
+        busy(ub, true, "Upload");
+        var rd = new FileReader();
+        rd.onload = function () { api("POST", "/uploads", { filename: f.name, note: un.value, data: String(rd.result).split(",")[1] || "" }).then(function () { go("documents", "Uploaded."); }).catch(function (e) { uerr.appendChild(errBox(e.message)); busy(ub, false, "Upload"); }); };
+        rd.readAsDataURL(f);
+      });
+      upc.appendChild(h("div", { class: "lp-row" }, [h("div", {}, [h("label", { for: "lp-up", text: "PDF, 4 MB or less" }), uf]), h("div", {}, [h("label", { for: "lp-upnote", text: "What is it? (optional)" }), un])]));
+      upc.appendChild(ub); upc.appendChild(uerr);
+      c.push(upc);
+      portal("documents", c, msg);
+    }).catch(function (e) { tabError("documents", e, function () { tabDocuments(); }); });
+  }
+
+  function viewStateSign(id) {
+    tabLoading("documents", "Loading your addendum…");
+    api("GET", "/states/" + id).then(function (d) {
+      var c = [h("div", { class: "lp-card" }, [h("a", { href: "#/documents", class: "lp-small", text: "Back to Documents" }), h("h1", { text: "Additional State Addendum: " + d.name }),
+        h("p", { class: "lp-muted", text: "Exhibit D to your Independent Contractor Loan Originator Agreement" })])];
+      c.push(h("div", { class: "lp-card" }, [h("h2", { text: d.doc.title }), h("div", { class: "lp-doc" }, d.doc.blocks.map(blockEl))]));
+      var due = h("div", { class: "lp-card" }, [h("h2", { text: "Due before your start date" }),
+        h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: "State setup fee (one time)" }), h("strong", { text: money(d.setup_fee_cents) })]),
+          h("div", {}, [h("span", { text: "First additional monthly fee" }), h("strong", { text: money(d.monthly_fee_cents) })]),
+          h("div", { style: "border-bottom:0" }, [h("span", { text: "Total" }), h("strong", { text: money(d.due_today) })])]),
+        h("p", { class: "lp-muted lp-small", style: "margin-top:10px", text: "Then " + money(d.monthly_fee_cents) + " per month for " + d.name + ", added to your dues on the 1st. Start date: " + dStr(d.start_date) + "." })]);
+      c.push(due);
+      if (d.status === "offered") {
+        var consent = h("input", { type: "checkbox", id: "lp-sc" }), readCb = h("input", { type: "checkbox", id: "lp-sr" });
+        var nameIn = h("input", { type: "text", id: "lp-sname", autocomplete: "off" });
+        var pad = sigPad();
+        var padWrap = h("div", { style: "display:none" }, [h("label", { text: "Draw your signature" }), pad.el, h("button", { class: "lp-link", type: "button", text: "Clear", onclick: pad.clear })]);
+        var mT = h("input", { type: "radio", name: "lp-sm", id: "lp-sm1", checked: "checked" }), mD = h("input", { type: "radio", name: "lp-sm", id: "lp-sm2" });
+        function sync() { padWrap.style.display = mD.checked ? "" : "none"; }
+        mT.addEventListener("change", sync); mD.addEventListener("change", sync);
+        var err = h("div"), sb = h("button", { class: "lp-btn", type: "button", text: "Sign addendum" });
+        sb.addEventListener("click", function () {
+          err.innerHTML = "";
+          if (!consent.checked) return err.appendChild(errBox("Check the electronic signature consent box."));
+          if (!readCb.checked) return err.appendChild(errBox("Confirm that you have read the addendum."));
+          var sig = { method: mD.checked ? "drawn" : "typed", name: nameIn.value };
+          if (mD.checked) { if (!pad.has()) return err.appendChild(errBox("Draw your signature in the box.")); sig.image = pad.png(); }
+          busy(sb, true, "Sign addendum");
+          api("POST", "/states/" + id + "/sign", { consent: true, read: true, sig: sig }).then(function () { viewStateSign(id); }).catch(function (e) { err.appendChild(errBox(e.message)); busy(sb, false, "Sign addendum"); });
+        });
+        c.push(h("div", { class: "lp-card" }, [h("h2", { text: "Sign" }), h("div", { class: "lp-terms", text: d.consent_text }),
+          h("label", { class: "lp-check", for: "lp-sc" }, [consent, h("span", { text: "I consent to sign electronically and to receive this document electronically." })]),
+          h("label", { class: "lp-check", for: "lp-sr" }, [readCb, h("span", { text: "I have read this addendum in full." })]),
+          h("label", { for: "lp-sname", text: "Type your full legal name (" + d.profile_name + ")" }), nameIn,
+          h("div", { style: "margin-top:12px" }, [mT, h("label", { for: "lp-sm1", style: "display:inline;margin:0 16px 0 6px", text: "Use my typed name as my signature" }), mD, h("label", { for: "lp-sm2", style: "display:inline;margin:0 0 0 6px", text: "Draw my signature" })]),
+          padWrap, sb, err]));
+        portal("documents", c);
+        return;
+      }
+      if (d.status === "signed") {
+        if (d.demo) { c.push(h("div", { class: "lp-card" }, [h("p", { text: "Signed. On a real account, Stripe's secure payment form appears here for " + money(d.due_today) + "." })])); portal("documents", c); return; }
+        var box = h("div", { class: "lp-checkout" });
+        c.push(h("div", { class: "lp-card" }, [h("h2", { text: "Pay " + money(d.due_today) + " to activate " + d.name }), h("p", { class: "lp-muted", text: "Your addendum is signed. Pay the state setup fee and the first additional monthly fee." }), box]));
+        portal("documents", c, "Addendum signed.");
+        mountCheckout(box, "/states/" + id + "/checkout");
+        return;
+      }
+      c.push(h("div", { class: "lp-card" }, [h("p", { text: "This addendum is signed and paid." }), h("button", { class: "lp-link", type: "button", text: "View signed PDF", onclick: function () { openPdf("/states/" + id + "/pdf"); } })]));
+      portal("documents", c);
+    }).catch(function (e) { tabError("documents", e, function () { viewStateSign(id); }); });
+  }
+
+  // ----- Handbook -----
+  function inline(text) { // **bold** only
+    var out = [], re = /\*\*([^*]+)\*\*/g, last = 0, m;
+    while ((m = re.exec(text))) { if (m.index > last) out.push(text.slice(last, m.index)); out.push(h("strong", { text: m[1] })); last = re.lastIndex; }
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+  }
+  function md(body) {
+    var els = [], lines = body.split("\n"), i = 0;
+    while (i < lines.length) {
+      var ln = lines[i];
+      if (!ln.trim()) { i++; continue; }
+      if (/^\|/.test(ln)) {
+        var rows = [];
+        while (i < lines.length && /^\|/.test(lines[i])) { if (!/^\|\s*-/.test(lines[i])) rows.push(lines[i].replace(/^\||\|$/g, "").split("|").map(function (x) { return x.trim(); })); i++; }
+        els.push(h("div", { class: "lp-scroll" }, [h("table", {}, [h("thead", {}, [h("tr", {}, rows[0].map(function (x) { return h("th", { text: x }); }))]), h("tbody", {}, rows.slice(1).map(function (r) { return h("tr", {}, r.map(function (x) { return h("td", {}, inline(x)); })); }))])]));
+        continue;
+      }
+      if (/^- /.test(ln)) {
+        var ul = h("ul", { class: "lp-ul" }), lastLi = null;
+        while (i < lines.length && /^(- |    - )/.test(lines[i])) {
+          if (/^    - /.test(lines[i])) { var sub = lastLi.querySelector("ul") || lastLi.appendChild(h("ul", { class: "lp-ul" })); sub.appendChild(h("li", {}, inline(lines[i].slice(6)))); }
+          else { lastLi = h("li", {}, inline(lines[i].slice(2))); ul.appendChild(lastLi); }
+          i++;
+        }
+        els.push(ul); continue;
+      }
+      els.push(h("p", {}, inline(ln))); i++;
+    }
+    return els;
+  }
+  function tabHandbook(msg) {
+    tabLoading("handbook");
+    api("GET", "/handbook").then(function (d) {
+      var hb = d.handbook, c = [];
+      c.push(h("div", { class: "lp-card" }, [h("h1", { text: "Loan Officer Handbook" }), h("p", { class: "lp-muted", text: "Version " + hb.version + " · effective " + dStr(hb.effective) }),
+        d.ack ? badge("b-ok", "Acknowledged " + dateStr(d.ack.acked_at)) : badge("b-warn", "Acknowledgement due")]));
+      var toc = h("nav", { class: "lp-card lp-toc", "aria-label": "Handbook sections" }, [h("h2", { text: "Sections" })].concat(hb.sections.map(function (s) {
+        return h("button", { class: "lp-link", type: "button", text: s.n + ". " + s.title, onclick: function () { var el = document.getElementById("hb-" + s.n); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+      })));
+      var body = h("div", { class: "lp-col-main" }, hb.sections.map(function (s) { return h("section", { class: "lp-card", id: "hb-" + s.n }, [h("h2", { text: s.n + ". " + s.title })].concat(md(s.body))); }));
+      var ackCard = h("div", { class: "lp-card", id: "hb-ack" }, [h("h2", { text: "Acknowledgement" }), h("p", { text: hb.ack_text })]);
+      if (d.ack) ackCard.appendChild(h("p", {}, [badge("b-ok", "You acknowledged version " + d.ack.version + " on " + dateStr(d.ack.acked_at))]));
+      else {
+        var cb = h("input", { type: "checkbox", id: "lp-hb" }), err = h("div"), b = h("button", { class: "lp-btn", type: "button", text: "Acknowledge version " + hb.version });
+        b.addEventListener("click", function () {
+          err.innerHTML = "";
+          if (!cb.checked) return err.appendChild(errBox("Check the box to confirm you have read the handbook."));
+          busy(b, true, "Acknowledge version " + hb.version);
+          api("POST", "/handbook/ack", { version: hb.version, read: true }).then(function () { go("handbook", "Thank you. Your acknowledgement was recorded."); }).catch(function (e) { err.appendChild(errBox(e.message)); busy(b, false, "Acknowledge version " + hb.version); });
+        });
+        ackCard.appendChild(h("label", { class: "lp-check", for: "lp-hb" }, [cb, h("span", { text: "I have read version " + hb.version + "." })]));
+        ackCard.appendChild(b); ackCard.appendChild(err);
+      }
+      body.appendChild(ackCard);
+      c.push(h("div", { class: "lp-cols" }, [h("div", { class: "lp-col-side lp-sticky" }, [toc]), body]));
+      portal("handbook", c, msg);
+    }).catch(function (e) { tabError("handbook", e, function () { tabHandbook(); }); });
   }
 
   function logout() {
@@ -388,25 +735,6 @@
       h("p", { class: "lp-muted", style: "margin-top:12px", text: "On a real account this form is Stripe's secure payment form. These fields are a stand-in and are not sent anywhere." }),
       inp("demo-name", "Name on card", "Jane Smith"), inp("demo-card", "Card number", "4242 4242 4242 4242"),
       h("div", { class: "lp-row" }, [inp("demo-exp", "Expiration", "MM / YY"), inp("demo-cvc", "CVC", "123")]), btn, err])], { loggedIn: true });
-  }
-
-  function viewDemoAccount(me, msg) {
-    var sub = me.plan.items.filter(function (i) { return i.kind === "subscription"; })[0];
-    var setup = me.plan.items.filter(function (i) { return i.kind === "setup"; })[0];
-    var today = new Date(), next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    var rows = [h("tr", {}, [h("td", { text: dateStr(today) }), h("td", { text: "DEMO-0001" }), h("td", { text: money(demoTotal(me)) }), h("td", { text: "Paid" }), h("td", {}, [])])];
-    var parts = [demoBanner()];
-    if (msg) parts.push(h("div", { class: "lp-okmsg", text: msg }));
-    parts.push(h("div", { class: "lp-card" }, [h("div", { class: "lp-hello" }, [h("div", {}, [h("h1", { text: "Hi " + me.profile.first_name }), h("p", {}, [h("span", { class: "lp-badge b-ok", text: "Active (demo)" })])]), h("button", { class: "lp-btn lp-sec", text: "Log out", onclick: logout })])]));
-    parts.push(h("div", { class: "lp-grid" }, [
-      h("div", { class: "lp-card" }, [h("h2", { text: "Subscription" }), sub ? h("p", {}, [h("span", { class: "lp-big", text: money(sub.amount, sub.currency) }), h("span", { class: "lp-muted", text: " / month — " + sub.name })]) : null,
-        h("p", { text: "Next charge: " + (sub ? money(sub.amount, sub.currency) : "") + " on " + dateStr(next) + "." }), setup ? h("p", { class: "lp-muted", text: "Setup fee paid " + dateStr(today) + "." }) : null]),
-      h("div", { class: "lp-card" }, [h("h2", { text: "Payment method" }), h("p", { text: "Visa ending in 4242 (expires 12/2030)" }), h("button", { class: "lp-btn", type: "button", text: "Update payment method", onclick: function () { alert("Demo: this opens Stripe's secure form on a real account."); } })])]));
-    var docs = docsCard(me); if (docs) parts.push(docs);
-    parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Billing history" }), h("div", { class: "lp-scroll" }, [h("table", {}, [h("thead", {}, [h("tr", {}, [h("th", { text: "Date" }), h("th", { text: "Invoice" }), h("th", { text: "Amount" }), h("th", { text: "Status" }), h("th", { text: "" })])]), h("tbody", {}, rows)])])]));
-    parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Commission" }), h("p", { class: "lp-muted", text: "Commission statements will appear here. Demo placeholder — no data." })]));
-    parts.push(h("div", { class: "lp-card" }, [h("button", { class: "lp-btn lp-sec", type: "button", text: "Restart the demo payment step", onclick: function () { setDemoPaid(false); viewAccount(); } })]));
-    shell(parts, { loggedIn: true });
   }
 
   // ---------- documents: read + sign ----------
@@ -537,6 +865,15 @@
         return api("POST", "/checkout/complete", { session_id: sid }).then(function (r) {
           viewAccount(r.needs_payment ? "Your payment is processing. Bank payments can take a few business days to clear." : "Payment received. Welcome aboard!");
         }).catch(function (e) { viewAccount(); });
+      }
+      if (p.get("statepay")) {
+        var spid = p.get("statepay"); cleanUrl(["statepay"]);
+        if (!getTok()) return viewLogin("Payment submitted. Log in to see your account.");
+        loading("Confirming your payment…");
+        return api("POST", "/states/complete", { session_id: spid }).then(function (r) {
+          location.hash = "#/documents";
+          viewAccount(r.paid ? "Payment received. Your state is added to your account." : "Your payment is processing.");
+        }).catch(function () { location.hash = "#/documents"; viewAccount(); });
       }
       if (p.get("pm")) {
         var pid = p.get("pm"); cleanUrl(["pm"]);
