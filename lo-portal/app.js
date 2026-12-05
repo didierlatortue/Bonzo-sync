@@ -205,16 +205,29 @@
       var err = h("div");
       var f = {};
       function field(id, label, type, ac, val) { f[id] = h("input", { type: type, id: "lp-" + id, autocomplete: ac, value: val || null }); return h("div", {}, [h("label", { for: "lp-" + id, text: label }), f[id]]); }
+      var chosenPlan = null, planWrap = h("div", {});
+      function showPlan() { planWrap.innerHTML = ""; var items = inv.items; if (inv.plans) { var pl = inv.plans.filter(function (x) { return x.key === chosenPlan; })[0]; items = pl ? pl.items : null; } if (items) planWrap.appendChild(itemsList(items)); }
+      var planPick = null;
+      if (inv.plans) {
+        planPick = h("div", { class: "lp-card" }, [h("h2", { text: "Choose your plan" })].concat(inv.plans.map(function (pl) {
+          var sub = pl.items.filter(function (i) { return i.kind === "subscription"; })[0];
+          var r = h("input", { type: "radio", name: "lp-plan", id: "lp-plan-" + pl.key });
+          r.addEventListener("change", function () { chosenPlan = pl.key; showPlan(); });
+          return h("label", { class: "lp-check", for: "lp-plan-" + pl.key }, [r, h("span", { text: pl.label + (sub ? " — " + money(sub.amount, sub.currency) + " / month" : "") })]);
+        })));
+      }
+      showPlan();
       var agree = h("input", { type: "checkbox", id: "lp-agree" });
       var btn = h("button", { class: "lp-btn", type: "submit", text: "Create account & continue to documents" });
       var form = h("form", { onsubmit: function (e) {
         e.preventDefault(); err.innerHTML = "";
         if (f.password.value !== f.password2.value) return err.appendChild(errBox("Passwords do not match."));
+        if (inv.plans && !chosenPlan) return err.appendChild(errBox("Choose the Basic or Premium plan."));
         if (!agree.checked) return err.appendChild(errBox("Check the box to accept the platform terms."));
         busy(btn, true, "Create account & continue to documents");
         api("POST", "/register", {
           invite: inviteTok, first_name: f.first.value, last_name: f.last.value, email: f.email.value, phone: f.phone.value,
-          password: f.password.value, nmls_id: f.nmls.value, address: f.address.value, entity_ein: f.entity.value, remote_address: f.remote.value, states: f.states.value, agree: true, agreement_version: inv.agreement.version
+          password: f.password.value, nmls_id: f.nmls.value, address: f.address.value, entity_ein: f.entity.value, remote_address: f.remote.value, states: f.states.value, plan: chosenPlan, agree: true, agreement_version: inv.agreement.version
         }).then(function (j) { setDemoPaid(false); setTok(j.token); cleanUrl(["invite"]); viewAccount(); })
           .catch(function (e2) { err.appendChild(errBox(e2.message)); busy(btn, false, "Create account & continue to documents"); });
       } }, [
@@ -230,7 +243,7 @@
       ]);
       if (inv.email) { f.email.readOnly = true; }
       shell([inv.demo ? h("div", { class: "lp-test", text: "DEMO — nothing is charged and no billing account is created. Your signed documents here are practice copies." }) : null, h("div", { class: "lp-card" }, [h("h1", { text: "Welcome to Turtur Home Loans" }), h("p", { text: "Create your loan officer account. Next you will read and sign your documents and upload your W-9. Payment comes last." }),
-        h("h2", { text: "Your plan" }), itemsList(inv.items)]), h("div", { class: "lp-card" }, [h("h2", { text: "Your details" }), form])]);
+        h("h2", { text: "Your plan" }), planWrap]), planPick, h("div", { class: "lp-card" }, [h("h2", { text: "Your details" }), form])]);
     }).catch(function (e) {
       shell(h("div", { class: "lp-card" }, [h("h1", { text: "Registration link problem" }), errBox(e.message), h("button", { class: "lp-btn lp-sec", onclick: function () { cleanUrl(["invite"]); viewLogin(); }, text: "Go to log in" })]));
     });
@@ -476,22 +489,6 @@
           h("label", { class: "lp-check", for: "lp-read-" + x.key }, [cb, h("span", { text: "I have read this document in full." })])]));
       });
 
-      // device form (document: Device Registration Form)
-      var devRows = [];
-      var devBody = h("div", {});
-      for (var i = 0; i < 4; i++) (function (n) {
-        var r = { type: h("input", { type: "text", placeholder: "laptop / desktop / phone / tablet" }), model: h("input", { type: "text", placeholder: "Make & model" }),
-          serial: h("input", { type: "text", placeholder: "Serial number" }), os: h("input", { type: "text", placeholder: "OS & version" }),
-          owner: h("input", { type: "text", placeholder: "Personal or company-owned" }) };
-        devRows.push(r);
-        devBody.appendChild(h("div", { class: "lp-devrow" }, [h("strong", { text: "Device " + (n + 1) + (n === 0 ? " (required)" : "") }),
-          h("div", { class: "lp-row" }, [h("div", {}, [r.type]), h("div", {}, [r.model])]), h("div", { class: "lp-row" }, [h("div", {}, [r.serial]), h("div", {}, [r.os]), h("div", {}, [r.owner])])]));
-      })(i);
-      var attestBoxes = d.attest_items.map(function (t, j) { var c = h("input", { type: "checkbox", id: "lp-att-" + j }); return { c: c, el: h("label", { class: "lp-check", for: "lp-att-" + j }, [c, h("span", { text: t })]) }; });
-      parts.push(h("div", { class: "lp-card" }, [h("h2", { text: "Device Registration Form — your devices" }),
-        h("p", { class: "lp-muted", text: "List each device you will use to access Turtur Home Loans systems. These entries and the attestation below appear in your signed Device Registration Form." }), devBody,
-        h("h2", { text: "Controls — check each for every device listed", style: "margin-top:16px" })].concat(attestBoxes.map(function (a) { return a.el; }))));
-
       // signature
       var nameIn = h("input", { type: "text", id: "lp-signame", autocomplete: "off" });
       var pad = sigPad();
@@ -505,15 +502,11 @@
         if (!consent.checked) return err.appendChild(errBox("Check the electronic signature consent box."));
         var read = Object.keys(reads).filter(function (k) { return reads[k].checked; });
         if (read.length !== d.docs.length) return err.appendChild(errBox("Check \"I have read this document\" for every document."));
-        var devices = devRows.map(function (r) { return { type: r.type.value, model: r.model.value, serial: r.serial.value, os: r.os.value, owner: r.owner.value }; });
-        if (!devices[0].type.trim() || !devices[0].model.trim()) return err.appendChild(errBox("Enter at least one device (type and make & model)."));
-        var attest = attestBoxes.map(function (a) { return a.c.checked; });
-        if (!attest.every(Boolean)) return err.appendChild(errBox("Check every control in the Device Registration Form."));
         if (!nameIn.value.trim()) return err.appendChild(errBox("Type your full legal name."));
         var sig = { method: mDrawn.checked ? "drawn" : "typed", name: nameIn.value };
         if (mDrawn.checked) { if (!pad.has()) return err.appendChild(errBox("Draw your signature in the box.")); sig.image = pad.png(); }
         busy(signBtn, true, "Sign all " + d.docs.length + " documents");
-        api("POST", "/docs/sign", { consent: true, read: read, devices: devices, attest: attest, sig: sig })
+        api("POST", "/docs/sign", { consent: true, read: read, sig: sig })
           .then(function () { viewDocs("All documents signed. Upload your W-9 to continue."); })
           .catch(function (e) { err.appendChild(errBox(e.message)); busy(signBtn, false, "Sign all " + d.docs.length + " documents"); });
       });

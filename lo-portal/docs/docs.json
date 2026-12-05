@@ -1760,136 +1760,71 @@
  },
  {
   "key": "10",
-  "title": "Device Registration Form",
+  "title": "Remote Work Security Standards Agreement",
   "blocks": [
    {
     "t": "p",
-    "text": "Device Registration Form",
+    "text": "Remote Work Security Standards Agreement",
     "b": true
    },
    {
     "t": "p",
-    "text": "Each device used to access THLB systems is registered on this form before access is granted, as required by THLB's Remote Loan Originator Policy (Section 4) and Fla. Stat. 494.001(35). Use one row per device. Update this form within 2 business days of adding, replacing or retiring a device.",
+    "text": "Fla. Stat. 494.001(35) allows a loan originator to work from a remote location only if the licensee's written policies and security conditions are met. THLB's Remote Loan Originator Policy sets those conditions. By signing below, LO agrees to meet every standard listed here, on every device and at every location LO uses for THLB business, for as long as LO is engaged by THLB.",
     "b": false
    },
    {
     "t": "p",
-    "text": "LO name: _______________________________________________________________",
+    "text": "1. Registered location and supervision. LO's NMLS registered location is THLB's principal office, 150 SE 12th Street, Suite 101, Fort Lauderdale, FL 33316. LO works under THLB's written supervision policies and the supervision of THLB's principal loan originator.",
     "b": false
    },
    {
     "t": "p",
-    "text": "LO NMLS ID: ____________________________________________________________",
+    "text": "2. No customer meetings at a residence. LO does not meet customers, real estate agents or other business contacts in person at LO's residence unless that residence is a licensed location. Meetings take place at THLB's principal office or a neutral public place.",
     "b": false
    },
    {
     "t": "p",
-    "text": "Remote work location address: __________________________________________",
+    "text": "3. No physical records. LO keeps no paper loan files, printed applications, credit reports, ID copies, bank statements or tax returns at the remote location, and does not print customer information there. Customer information stays in THLB's loan origination system.",
     "b": false
    },
    {
     "t": "p",
-    "text": "Devices",
-    "b": true
-   },
-   {
-    "t": "table",
-    "rows": [
-     [
-      "#",
-      "Type (laptop / desktop / phone / tablet)",
-      "Make & model",
-      "Serial number",
-      "Operating system & version",
-      "Personal or company-owned"
-     ],
-     [
-      "1",
-      "",
-      "",
-      "",
-      "",
-      ""
-     ],
-     [
-      "2",
-      "",
-      "",
-      "",
-      "",
-      ""
-     ],
-     [
-      "3",
-      "",
-      "",
-      "",
-      "",
-      ""
-     ],
-     [
-      "4",
-      "",
-      "",
-      "",
-      "",
-      ""
-     ]
-    ]
-   },
-   {
-    "t": "p",
-    "text": "Controls \u2014 LO attestation (check each for every device listed)",
-    "b": true
-   },
-   {
-    "t": "p",
-    "text": "\u2610  Enrolled in THLB device management, or THLB-managed accounts installed that THLB can remotely lock and wipe",
+    "text": "4. Secure access. LO accesses THLB systems only through THLB-approved systems, over a VPN or other secure connection that requires a password or other authentication, with multi-factor authentication turned on and a password manager in use.",
     "b": false
    },
    {
     "t": "p",
-    "text": "\u2610  Full-disk encryption turned on",
+    "text": "5. Remote lock and erase. Every device LO uses for THLB business is enrolled in THLB's device management, or reaches company data only through THLB-managed accounts and apps that THLB can remotely lock and wipe. LO consents to THLB remotely locking a device and erasing company-related contents after a lost or stolen device, a security incident, or the end of LO's engagement.",
     "b": false
    },
    {
     "t": "p",
-    "text": "\u2610  Screen lock with password, PIN or biometric; auto-lock at 5 minutes or less",
+    "text": "6. Updates and patches. Automatic operating-system and app updates are on, and security patches are installed within 14 days of release.",
     "b": false
    },
    {
     "t": "p",
-    "text": "\u2610  Automatic operating-system and app updates turned on",
+    "text": "7. Device controls. Full-disk encryption is on. The screen locks with a password, PIN or biometric and auto-locks at 5 minutes or less. Built-in malware protection and the firewall are on. The device is not jailbroken or rooted. The browser is a supported, current version with no customer data saved in autofill and no unapproved extensions on the profile used for company systems. A separate user account is used if anyone else uses the device.",
     "b": false
    },
    {
     "t": "p",
-    "text": "\u2610  Built-in malware protection and firewall turned on",
+    "text": "8. Customer information. LO protects customer information under THLB's information security program, the FTC Safeguards Rule (16 CFR Part 314), Fla. Stat. 501.171 and the Confidentiality and Customer Information Agreement. Customer documents are never mailed to LO's residence. LO's residence address does not appear on marketing, business cards, email signatures, websites or listings, and no THLB signage is displayed at the remote location.",
     "b": false
    },
    {
     "t": "p",
-    "text": "\u2610  Not jailbroken or rooted",
+    "text": "9. Incidents. LO reports a lost or stolen device, or a suspected breach, to THLB immediately and no later than 1 hour after discovery.",
     "b": false
    },
    {
     "t": "p",
-    "text": "\u2610  Separate user account if anyone else uses the device",
+    "text": "10. New devices. LO tells THLB before using a new or replacement device for THLB business, and the device meets these standards before it is used.",
     "b": false
    },
    {
     "t": "p",
-    "text": "\u2610  THLB-approved VPN installed and tested",
-    "b": false
-   },
-   {
-    "t": "p",
-    "text": "\u2610  Password manager installed; MFA turned on for THLB systems",
-    "b": false
-   },
-   {
-    "t": "p",
-    "text": "I confirm the information above is accurate. I consent to THLB remotely locking any listed device and erasing company-related contents from it after a lost or stolen device, a security incident, or the end of my engagement.",
+    "text": "LO confirms that LO has read the THLB Remote Loan Originator Policy signed with this packet. THLB may check compliance through device management or by requesting a screenshot of device settings. If LO does not meet a standard, THLB may suspend LO's access to its systems until the standard is met.",
     "b": false
    },
    {
@@ -1906,56 +1841,6 @@
     "t": "p",
     "text": "Printed name: {{LO_NAME}}    NMLS #: {{LO_NMLS_ID}}",
     "b": false
-   },
-   {
-    "t": "p",
-    "text": "THLB verification",
-    "b": true
-   },
-   {
-    "t": "table",
-    "rows": [
-     [
-      "Device #",
-      "Enrollment / remote wipe confirmed",
-      "Encryption verified",
-      "Screenshot on file",
-      "Verified by",
-      "Date"
-     ],
-     [
-      "1",
-      "",
-      "",
-      "",
-      "",
-      ""
-     ],
-     [
-      "2",
-      "",
-      "",
-      "",
-      "",
-      ""
-     ],
-     [
-      "3",
-      "",
-      "",
-      "",
-      "",
-      ""
-     ],
-     [
-      "4",
-      "",
-      "",
-      "",
-      "",
-      ""
-     ]
-    ]
    }
   ]
  }

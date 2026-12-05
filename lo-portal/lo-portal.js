@@ -187,6 +187,7 @@ export function mountLoPortal(app, deps) {
           link TEXT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
         await pool.query("ALTER TABLE lo_invites ADD COLUMN IF NOT EXISTS demo BOOLEAN NOT NULL DEFAULT FALSE");
+        await pool.query("ALTER TABLE lo_invites ADD COLUMN IF NOT EXISTS basic_price_id TEXT");
         await pool.query(`CREATE TABLE IF NOT EXISTS lo_sessions (
           token_hash TEXT PRIMARY KEY,
           lo_user_id BIGINT NOT NULL,
@@ -472,9 +473,15 @@ export function mountLoPortal(app, deps) {
     if (limited(req, "invite", 60, 900000)) return res.status(429).json({ ok: false, error: "Too many attempts. Try again later." });
     const inv = await loadInvite(req.params.token);
     const { setup, sub } = await validatePrices(inv.setup_price_id, inv.sub_price_id);
+    const plans = [{ key: "full", label: "Premium", items: [describePrice(setup, "setup"), describePrice(sub, "subscription")].filter(Boolean) }];
+    if (inv.basic_price_id) {
+      const bp = await validatePrices(inv.setup_price_id, inv.basic_price_id);
+      plans.push({ key: "basic", label: "Basic", items: [describePrice(bp.setup, "setup"), describePrice(bp.sub, "subscription")].filter(Boolean) });
+    }
     res.json({
       ok: true,
       email: inv.email || "",
+      plans: inv.basic_price_id ? plans : null,
       items: [describePrice(setup, "setup"), describePrice(sub, "subscription")].filter(Boolean),
       agreement: { version: AGREEMENT_VERSION, text: LO_AGREEMENT_TEXT },
       mode: stripeMode(),
@@ -506,7 +513,12 @@ export function mountLoPortal(app, deps) {
     if (address.length < 8) throw Object.assign(new Error("Enter your mailing address."), { status: 400 });
     if (remote.length < 8) throw Object.assign(new Error("Enter the address you will work from."), { status: 400 });
     if (b.agree !== true || String(b.agreement_version) !== AGREEMENT_VERSION) throw Object.assign(new Error("You must accept the platform terms."), { status: 400 });
-    await validatePrices(inv.setup_price_id, inv.sub_price_id);
+    let subPriceId = inv.sub_price_id;
+    if (inv.basic_price_id) {
+      if (b.plan !== "full" && b.plan !== "basic") throw Object.assign(new Error("Choose the Basic or Premium plan."), { status: 400 });
+      if (b.plan === "basic") subPriceId = inv.basic_price_id;
+    }
+    await validatePrices(inv.setup_price_id, subPriceId);
 
     const pool = await db();
     const exists = await pool.query("SELECT id FROM lo_users WHERE mode=$1 AND email=$2", [stripeMode(), email]);
@@ -529,7 +541,7 @@ export function mountLoPortal(app, deps) {
         `INSERT INTO lo_users(mode,email,password_hash,first_name,last_name,phone,setup_price_id,sub_price_id,stripe_customer_id,
            agreement_version,agreement_accepted_at,agreement_ip,agreement_ua,invite_token_hash,nmls_id,address,entity_ein,remote_address,states,docs_required,demo)
          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now(),$11,$12,$13,$14,$15,$16,$17,$18,TRUE,$19) RETURNING *`,
-        [stripeMode(), email, await hashPassword(b.password), first, last, phone, inv.setup_price_id, inv.sub_price_id, cust.id, AGREEMENT_VERSION, ip, ua, inv.token_hash, nmls, address, entity || null, remote, states || null, !!inv.demo]
+        [stripeMode(), email, await hashPassword(b.password), first, last, phone, inv.setup_price_id, subPriceId, cust.id, AGREEMENT_VERSION, ip, ua, inv.token_hash, nmls, address, entity || null, remote, states || null, !!inv.demo]
       );
       const u = rows[0];
       await pool.query("UPDATE lo_invites SET lo_user_id=$2 WHERE token_hash=$1", [inv.token_hash, u.id]);
@@ -951,7 +963,9 @@ export function mountLoPortal(app, deps) {
     const b = req.body || {};
     const setupId = String(b.setup_price_id || "").trim() || null;
     const subId = String(b.sub_price_id || "").trim() || null;
+    const basicId = String(b.basic_price_id || "").trim() || null;
     await validatePrices(setupId, subId);
+    if (basicId) { if (!subId) throw Object.assign(new Error("Pick the Premium subscription too."), { status: 400 }); await validatePrices(setupId, basicId); }
     const email = b.email ? normEmail(b.email) : null;
     const demo = b.demo === true;
     const days = Math.min(Math.max(parseInt(b.expires_days || INVITE_DAYS_DEFAULT, 10) || INVITE_DAYS_DEFAULT, 1), 60);
@@ -961,8 +975,8 @@ export function mountLoPortal(app, deps) {
     const link = u.toString();
     const pool = await db();
     await pool.query(
-      "INSERT INTO lo_invites(token_hash,mode,token_hint,email,note,setup_price_id,sub_price_id,expires_at,link,demo) VALUES($1,$2,$3,$4,$5,$6,$7, now() + ($8 || ' days')::interval, $9, $10)",
-      [sha256(tok), stripeMode(), tok.slice(0, 6), email, String(b.note || "").slice(0, 200) || null, setupId, subId, String(days), link, demo]
+      "INSERT INTO lo_invites(token_hash,mode,token_hint,email,note,setup_price_id,sub_price_id,expires_at,link,demo,basic_price_id) VALUES($1,$2,$3,$4,$5,$6,$7, now() + ($8 || ' days')::interval, $9, $10, $11)",
+      [sha256(tok), stripeMode(), tok.slice(0, 6), email, String(b.note || "").slice(0, 200) || null, setupId, subId, String(days), link, demo, basicId]
     );
     res.json({ ok: true, link, expires_days: days });
   }));

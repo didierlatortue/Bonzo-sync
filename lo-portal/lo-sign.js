@@ -206,7 +206,6 @@ export function mountLoSign(ctx) {
       ok: true, demo: !!u.demo, version: DOC_VERSION, tier: c.full ? "Full" : "Basic", consent_text: CONSENT_TEXT, status: st,
       profile: { name: c.name, nmls: c.nmls, address: c.address, remote: c.remote },
       docs: SIGN_KEYS.map((k) => mergeDoc(k, c)),
-      attest_items: mergeDoc("10", c).blocks.filter((b) => b.t === "p" && b.text.startsWith("☐")).map((b) => b.text.slice(1).trim()),
     });
   }));
 
@@ -230,16 +229,10 @@ export function mountLoSign(ctx) {
       sigImage = Buffer.from(m[1], "base64");
       if (sigImage.length < 400) throw Object.assign(new Error("Draw your signature in the box."), { status: 400 });
     }
-    const devices = (Array.isArray(b.devices) ? b.devices : []).slice(0, 4).map((d) => ({
-      type: String(d.type || "").slice(0, 60), model: String(d.model || "").slice(0, 80), serial: String(d.serial || "").slice(0, 80), os: String(d.os || "").slice(0, 60), owner: String(d.owner || "").slice(0, 40),
-    })).filter((d) => d.type && d.model);
-    if (!devices.length) throw Object.assign(new Error("Register at least one device (type and make & model)."), { status: 400 });
-    const attest = Array.isArray(b.attest) ? b.attest.map((x) => x === true) : [];
-    if (attest.length !== ATTEST_COUNT || !attest.every(Boolean)) throw Object.assign(new Error("Check every control in the Device Registration Form attestation."), { status: 400 });
     if (!u.nmls_id || !u.address || !u.remote_address) throw Object.assign(new Error("Your profile is missing your NMLS ID or addresses. Contact Turtur Home Loans."), { status: 400 });
 
     const now = new Date();
-    const base = await userContext(u, { date: etDate(now), devices, attest, sigText: method === "drawn" ? "(signature drawn below)" : "/s/ " + name });
+    const base = await userContext(u, { date: etDate(now), sigText: method === "drawn" ? "(signature drawn below)" : "/s/ " + name });
     const ip = ipOf(req), ua = String(req.headers["user-agent"] || "").slice(0, 300);
     const built = [];
     for (const k of SIGN_KEYS) {
@@ -255,7 +248,7 @@ export function mountLoSign(ctx) {
         await client.query(
           `INSERT INTO lo_signatures(mode,lo_user_id,doc_key,doc_title,doc_version,tier,signer_name,sig_method,sig_image,signed_at,consent_at,ip,ua,text_sha256,pdf,form_data)
            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11,$12,$13,$14,$15) ON CONFLICT (lo_user_id, doc_key) DO NOTHING`,
-          [ctx.stripeMode(), u.id, x.merged.key, x.merged.title, DOC_VERSION, base.full ? "Full" : "Basic", name, method, sigImage, now, ip, ua, x.textHash, x.pdf, x.merged.key === "10" ? JSON.stringify({ devices, attest }) : null]
+          [ctx.stripeMode(), u.id, x.merged.key, x.merged.title, DOC_VERSION, base.full ? "Full" : "Basic", name, method, sigImage, now, ip, ua, x.textHash, x.pdf, null]
         );
       }
       await client.query("COMMIT");

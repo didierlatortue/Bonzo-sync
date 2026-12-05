@@ -43,7 +43,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
     <p class="muted">Pick what this LO will see and pay. Each link works once. If you enter their email, the link only registers that email.</p>
     <div class="row">
       <div><label for="setupSel">Setup fee</label><select id="setupSel"></select></div>
-      <div><label for="subSel">Monthly subscription</label><select id="subSel"></select></div>
+      <div><label for="subSel">Monthly subscription (Premium)</label><select id="subSel"></select></div>
+      <div><label for="basicSel">Basic monthly (optional — LO chooses Basic or Premium)</label><select id="basicSel"></select></div>
     </div>
     <div class="row">
       <div><label for="email">LO email (optional)</label><input id="email" type="email" placeholder="name@example.com"></div>
@@ -91,6 +92,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
       var keepS=$("setupSel").value, keepR=$("subSel").value;
       $("setupSel").innerHTML='<option value="">None</option>'+one.map(function(p){return '<option value="'+esc(p.price_id)+'">'+esc(p.name+" — "+money(p.amount,p.currency))+'</option>'}).join("");
       $("subSel").innerHTML='<option value="">None</option>'+rec.map(function(p){return '<option value="'+esc(p.price_id)+'">'+esc(p.name+" — "+money(p.amount,p.currency)+" / "+p.interval)+'</option>'}).join("");
+      var keepB=$("basicSel").value; $("basicSel").innerHTML='<option value="">None — fixed plan</option>'+rec.map(function(p){return '<option value="'+esc(p.price_id)+'">'+esc(p.name+" — "+money(p.amount,p.currency)+" / "+p.interval)+'</option>'}).join(""); if(keepB)$("basicSel").value=keepB;
       if(keepS)$("setupSel").value=keepS; if(keepR)$("subSel").value=keepR;
       if(!keepR&&rec.length===1)$("subSel").value=rec[0].price_id;
 
@@ -125,7 +127,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 
   $("createBtn").onclick=function(){
     var btn=this; btn.disabled=true;
-    call("POST","/invites",{setup_price_id:$("setupSel").value,sub_price_id:$("subSel").value,email:$("email").value,note:$("note").value,demo:$("demo").checked,expires_days:$("days").value})
+    call("POST","/invites",{setup_price_id:$("setupSel").value,sub_price_id:$("subSel").value,basic_price_id:$("basicSel").value,email:$("email").value,note:$("note").value,demo:$("demo").checked,expires_days:$("days").value})
       .then(function(r){
         $("createOut").innerHTML='<div class="msg ok">Link created — expires in '+r.expires_days+' days. Send it to the LO:<div class="linkbox"><input readonly value="'+esc(r.link)+'"><button class="small" onclick="__copy(this.previousElementSibling.value,this)">Copy</button></div></div>';
         $("email").value="";$("note").value="";btn.disabled=false;load();
