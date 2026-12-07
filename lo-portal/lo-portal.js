@@ -23,6 +23,7 @@ import { mountLoSign, SIGN_KEYS, listDocs } from "./lo-sign.js";
 import { mountLoOps } from "./lo-ops.js";
 import { createAdminAuth } from "./lo-admin-auth.js";
 import { mountPayAuth } from "./lo-payauth.js";
+import { mountCountersign } from "./lo-countersign.js";
 
 const STRIPE_API_VERSION = "2024-06-20";
 const AGREEMENT_VERSION = "2026-10-07";
@@ -1227,5 +1228,6 @@ export function mountLoPortal(app, deps) {
   mountLoSign(ctxSign);
   mountLoOps(ctxSign);
   mountPayAuth(ctxSign);
+  mountCountersign(ctxSign);
   log("LO portal mounted; mode=" + stripeMode() + "; stripe key " + (process.env.STRIPE_SECRET_KEY ? "set" : "MISSING"));
 }

@@ -38,6 +38,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <main>
   <div class="card" id="acct"><h2>Admin login</h2><div id="acctBody" class="muted">Loading…</div><div id="acctOut"></div></div>
 
+  <div class="card" id="cs"><h2 id="csH">Waiting for your signature</h2><div id="csBody" class="muted">Loading…</div><div id="csOut"></div></div>
+
   <div class="card" id="setup"><h2>Setup status</h2><div id="setupBody" class="muted">Loading… (first load can take up to a minute while the server wakes up)</div></div>
 
   <div class="card">
@@ -157,6 +159,30 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
     }).catch(function(e){msg($("lnOut"),"err",e.message)});
   }
   window.__opsLoad=load;
+  function csLoad(){
+    call("GET","/countersign").then(function(r){
+      $("csH").textContent="Waiting for your signature"+(r.pending.length?" ("+r.pending.length+")":"");
+      var h="";
+      if(!r.pending.length)h+='<div class="muted">Nothing waiting. When a loan officer signs a document that has a Turtur Home Loans signature line, it shows here.</div>';
+      else{
+        h+='<div class="muted">Open each document to review it, then sign. Your signature is added on a countersignature page at the end of the LO\'s signed PDF.</div><div class="scroll"><table><thead><tr><th></th><th>Loan officer</th><th>Document</th><th>LO signed</th><th></th></tr></thead><tbody>';
+        r.pending.forEach(function(p,i){h+='<tr><td><input type="checkbox" class="csItem" data-kind="'+p.kind+'" data-id="'+p.id+'" checked style="width:auto"></td><td>'+esc(p.lo_name)+(p.demo?' <span class="pill p-warn">DEMO</span>':'')+'</td><td>'+esc(p.title)+'</td><td>'+esc(new Date(p.signed_at).toLocaleString("en-US",{timeZone:"America/New_York"}))+'</td><td><a target="_blank" href="'+BASE+'/countersign/'+p.kind+'/'+p.id+'.pdf">Open</a></td></tr>'});
+        h+='</tbody></table></div>';
+        if(CODE==="session"){
+          h+='<label style="margin-top:12px"><input type="checkbox" id="csConsent" style="width:auto"> I have reviewed the checked documents and agree to sign them electronically for Turtur Home Loans LLC.</label><div class="row"><div><label for="csName">Type your full name (Didier Latortue)</label><input id="csName" type="text" autocomplete="off"></div></div><button id="csBtn">Sign checked documents</button>';
+        } else h+='<div class="msg err">Sign from your admin login at https://myemployeeportal.turturhomeloans.com.</div>';
+      }
+      if(r.done.length)h+='<details style="margin-top:12px"><summary class="muted">Recently signed ('+r.done.length+')</summary>'+r.done.map(function(x){return '<div class="muted">'+esc(x.lo_name)+' — '+esc(x.title)+' — '+esc(new Date(x.thlb_signed_at).toLocaleString("en-US",{timeZone:"America/New_York"}))+'</div>'}).join("")+'</details>';
+      $("csBody").innerHTML=h;
+      if($("csBtn"))$("csBtn").onclick=function(){
+        var items=[].slice.call(document.querySelectorAll(".csItem")).filter(function(x){return x.checked}).map(function(x){return {kind:x.dataset.kind,id:Number(x.dataset.id)}});
+        if(!items.length){msg($("csOut"),"err","Check at least one document.");return}
+        var b=this;b.disabled=true;
+        call("POST","/countersign",{items:items,consent:$("csConsent").checked,name:$("csName").value,method:"typed"}).then(function(r){msg($("csOut"),"ok","Signed "+r.signed+" document"+(r.signed===1?"":"s")+". The loan officer's copy now includes your countersignature.");csLoad()}).catch(function(e){msg($("csOut"),"err",e.message);b.disabled=false});
+      };
+    }).catch(function(e){$("csBody").innerHTML='<div class="msg err">'+esc(e.message)+'</div>'});
+  }
+  csLoad();
 
   $("lnAdd").onclick=function(){var b=this;b.disabled=true;call("POST","/loans",{lo_user_id:$("lnLo").value,loan_ref:$("lnRef").value,borrower:$("lnBor").value,loan_amount:$("lnAmt").value,funded_date:$("lnDate").value,note:$("lnNote").value})
     .then(function(r){msg($("lnOut"),"ok",r.duplicate?"That loan number is already recorded for this LO — nothing added.":"Added. Commission "+money(r.commission_cents)+", pays "+ds(r.pay_date)+".");$("lnRef").value="";$("lnBor").value="";$("lnAmt").value="";$("lnNote").value="";b.disabled=false;load()})
