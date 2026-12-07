@@ -13,8 +13,11 @@
 //   STRIPE_WEBHOOK_SECRET    optional; otherwise read from lo_config (set by admin "connect webhook")
 //   LO_ADMIN_CODE            gates /lo-portal/admin/*
 //   LO_PORTAL_URL            the hidden WordPress page URL (invite links + Stripe return_url)
-//   LO_NOTIFY_EMAIL          where owner notifications go (default OUTLOOK_MAILBOX)
-//   OUTLOOK_MAILBOX          Graph sender mailbox (already used by bonzo-sync)
+//   RESEND_API_KEY           Resend API key — when set, all portal email goes through Resend
+//   MAIL_FROM                sender (default "Turtur Home Loans <info@turturhomeloans.com>")
+//   MAIL_REPLY_TO            reply-to (default info@turturhomeloans.com)
+//   LO_NOTIFY_EMAIL          where owner notifications go (default MAIL_REPLY_TO, else OUTLOOK_MAILBOX)
+//   OUTLOOK_MAILBOX          Graph sender mailbox (used only when RESEND_API_KEY is not set)
 // =========================
 import express from "express";
 import crypto from "crypto";
@@ -231,10 +234,33 @@ export function mountLoPortal(app, deps) {
   }
 
   // ---------- email ----------
+  const MAIL_FROM = () => process.env.MAIL_FROM || "Turtur Home Loans <info@turturhomeloans.com>";
+  const MAIL_REPLY_TO = () => process.env.MAIL_REPLY_TO || "info@turturhomeloans.com";
+  const ownerEmail = () => process.env.LO_NOTIFY_EMAIL || (process.env.RESEND_API_KEY ? MAIL_REPLY_TO() : process.env.OUTLOOK_MAILBOX);
+  function mailProvider() {
+    if (process.env.RESEND_API_KEY) return "resend";
+    if (process.env.OUTLOOK_MAILBOX && process.env.MS_TENANT_ID && process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET && getMsGraphToken) return "graph";
+    return null;
+  }
   function mailConfigured() {
-    return !!(process.env.OUTLOOK_MAILBOX && process.env.MS_TENANT_ID && process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET && getMsGraphToken);
+    return !!mailProvider();
+  }
+  function htmlToText(html) {
+    return String(html).replace(/<a [^>]*href=['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/a>/gi, "$2: $1").replace(/<\/(p|div|tr|h\d)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, "\n\n").trim();
   }
   async function sendMail(to, subject, html) {
+    if (mailProvider() === "resend") {
+      const r = await fetch(process.env.RESEND_API_URL || "https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: MAIL_FROM(), to: [to], reply_to: MAIL_REPLY_TO(), subject, html, text: htmlToText(html) }),
+      });
+      const body = await r.text();
+      if (!r.ok) throw new Error("sendMail " + r.status + " " + body.slice(0, 300));
+      log("mail sent via resend:", subject.slice(0, 80), "->", String(to).replace(/^(.).*@/, "$1***@"));
+      return true;
+    }
     const mailbox = process.env.OUTLOOK_MAILBOX;
     if (!mailbox || !getMsGraphToken) throw new Error("mail not configured");
     const token = await getMsGraphToken();
@@ -250,7 +276,7 @@ export function mountLoPortal(app, deps) {
     return true;
   }
   function notifyOwner(subject, lines) {
-    const to = process.env.LO_NOTIFY_EMAIL || process.env.OUTLOOK_MAILBOX;
+    const to = ownerEmail();
     if (!to || !mailConfigured()) return;
     const html = "<div style='font-family:Arial,sans-serif;font-size:14px'>" + lines.map((l) => "<div>" + esc(l) + "</div>").join("") + "</div>";
     sendMail(to, "[LO Portal" + (stripeMode() === "test" ? " TEST" : "") + "] " + subject, html).catch((e) => log("notify failed:", e.message));
@@ -1123,10 +1149,11 @@ export function mountLoPortal(app, deps) {
     res.json({ ok: true, mode: stripeMode(), endpoint_id: w.id, url, events: WEBHOOK_EVENTS });
   }));
 
-  // Sends a test email to LO_NOTIFY_EMAIL to prove Graph Mail.Send works.
+  // Sends a test email to the owner address to prove sending works.
   app.post("/lo-portal/admin/:code/test-email", adminWrap(async (req, res) => {
-    const to = process.env.LO_NOTIFY_EMAIL || process.env.OUTLOOK_MAILBOX;
-    await sendMail(to, "[LO Portal] Test email", "<p>LO portal email sending works.</p>");
+    const to = ownerEmail();
+    if (!mailConfigured() || !to) throw Object.assign(new Error("Email sending is not set up."), { status: 400 });
+    await sendMail(to, "[LO Portal] Test email", "<div style='font-family:Arial,sans-serif;font-size:14px'><p>LO portal email sending works.</p><p>Sent from " + esc(MAIL_FROM()) + ".</p></div>");
     res.json({ ok: true, to });
   }));
 
