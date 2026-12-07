@@ -173,11 +173,37 @@
     var btn = h("button", { class: "lp-btn", type: "submit", text: "Log in" });
     var form = h("form", { onsubmit: function (e) {
       e.preventDefault(); err.innerHTML = ""; busy(btn, true, "Log in");
-      api("POST", "/login", { email: email.value, password: pw.value }).then(function (j) { setTok(j.token); viewAccount(); })
+      api("POST", "/login", { email: email.value, password: pw.value }).then(function (j) { if (j.admin) return viewAdminCode(j); setTok(j.token); viewAccount(); })
         .catch(function (e2) { err.appendChild(errBox(e2.message)); busy(btn, false, "Log in"); });
     } }, [h("label", { for: "lp-email", text: "Email" }), email, h("label", { for: "lp-pw", text: "Password" }), pw, btn, err]);
     shell([msg ? h("div", { class: "lp-okmsg", text: msg }) : null, h("div", { class: "lp-card" }, [h("h1", { text: "Employee Log in" }), form,
       h("button", { class: "lp-link", type: "button", onclick: viewForgot, text: "Forgot your password?" })])]);
+  }
+
+  // ---------- admin sign-in (second step) ----------
+  function viewAdminCode(j) {
+    var origin = API.replace(/\/lo-portal$/, "");
+    if (origin !== location.origin) return shell(h("div", { class: "lp-card" }, [h("h1", { text: "Admin sign-in" }), errBox("Admin sign-in works at https://myemployeeportal.turturhomeloans.com")]));
+    var err = h("div");
+    var code = h("input", { type: "text", id: "lp-otp", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", pattern: "[0-9]*" });
+    var btn = h("button", { class: "lp-btn", type: "submit", text: j.step === "setup" ? "Turn on two-factor and sign in" : "Sign in" });
+    var form = h("form", { onsubmit: function (e) {
+      e.preventDefault(); err.innerHTML = ""; busy(btn, true, btn.textContent);
+      fetch(API + "/admin-login/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ticket: j.ticket, code: code.value }), credentials: "same-origin" })
+        .then(function (r) { return r.json().then(function (x) { if (!r.ok || !x.ok) throw new Error(x.error || "Sign-in failed."); location.href = x.redirect; }); })
+        .catch(function (e2) { err.appendChild(errBox(e2.message)); btn.disabled = false; btn.textContent = j.step === "setup" ? "Turn on two-factor and sign in" : "Sign in"; });
+    } }, [h("label", { for: "lp-otp", text: "6-digit code from your authenticator app" }), code, btn, err]);
+    var parts = [h("h1", { text: "Admin sign-in" })];
+    if (j.step === "setup") {
+      parts.push(h("p", { text: "Set up two-factor sign-in. Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password or similar), add an account, and scan this code." }));
+      parts.push(h("img", { src: j.qr, alt: "QR code for your authenticator app", width: "220", height: "220", style: "display:block;margin:8px 0 12px" }));
+      parts.push(h("p", { class: "lp-muted", text: "Can't scan? Enter this key instead: " + j.secret.replace(/(.{4})/g, "$1 ").trim() }));
+      parts.push(h("p", { text: "Then enter the 6-digit code the app shows." }));
+    } else parts.push(h("p", { text: "Enter the 6-digit code from your authenticator app." }));
+    parts.push(form);
+    parts.push(h("button", { class: "lp-link", type: "button", onclick: function () { viewLogin(); }, text: "Start over" }));
+    shell(h("div", { class: "lp-card" }, parts));
+    code.focus();
   }
 
   function viewForgot() {

@@ -36,6 +36,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <body>
 <header><div class="in"><div><strong>Turtur Home Loans</strong> · LO Portal Admin</div><div id="mode" class="mode">…</div></div></header>
 <main>
+  <div class="card" id="acct"><h2>Admin login</h2><div id="acctBody" class="muted">Loading…</div><div id="acctOut"></div></div>
+
   <div class="card" id="setup"><h2>Setup status</h2><div id="setupBody" class="muted">Loading… (first load can take up to a minute while the server wakes up)</div></div>
 
   <div class="card">
@@ -215,15 +217,15 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
         var st=u.disabled?'<span class="pill p-bad">Disabled</span>':(u.subscription_status==="active"||u.subscription_status==="trialing")?(u.cancel_at?'<span class="pill p-warn">Cancelling</span>':'<span class="pill p-ok">Active</span>'):u.subscription_status?'<span class="pill p-warn">'+esc(u.subscription_status)+'</span>':(u.sub_price_id?'<span class="pill p-mute">Not paid</span>':(u.setup_paid_at?'<span class="pill p-ok">Paid</span>':'<span class="pill p-mute">Not paid</span>'));
         var ren=u.cancel_at?"Ends "+d(u.cancel_at):(u.current_period_end?"Renews "+d(u.current_period_end):"—");
         return '<tr><td>'+esc(u.first_name+" "+u.last_name)+(u.demo?' <span class="pill p-warn">DEMO</span>':'')+'<div class="muted">since '+d(u.created_at)+'</div></td><td>'+esc(u.email)+'<div class="muted">'+esc(u.phone)+'</div>'+(u.nmls_id?'<div class="muted">NMLS '+esc(u.nmls_id)+' · '+esc(u.states||"")+'</div><div class="muted">'+esc(u.address||"")+'</div><div class="muted">Remote: '+esc(u.remote_address||"")+'</div>'+(u.entity_ein?'<div class="muted">Entity/EIN: '+esc(u.entity_ein)+'</div>':""):"")+'</td><td>'+esc(priceLabel(u.setup_price_id))+'<div>'+esc(priceLabel(u.sub_price_id))+'</div></td><td>'+st+'</td><td>'+d(u.setup_paid_at)+'</td><td>'+ren+'</td><td>'+
-          '<button class="small sec" data-act="docs" data-id="'+u.id+'">Documents</button><button class="small sec" data-act="uploads" data-id="'+u.id+'">Uploads</button><button class="small sec" data-act="reset" data-id="'+u.id+'">Reset link</button><button class="small sec" data-act="sync" data-id="'+u.id+'">Refresh</button>'+
-          (u.disabled?'<button class="small sec" data-act="enable" data-id="'+u.id+'">Enable</button>':'<button class="small bad" data-act="disable" data-id="'+u.id+'">Disable login</button>')+'</td></tr>';
+          '<button class="small sec" data-act="plan" data-id="'+u.id+'">Change plan</button><button class="small sec" data-act="docs" data-id="'+u.id+'">Documents</button><button class="small sec" data-act="uploads" data-id="'+u.id+'">Uploads</button><button class="small sec" data-act="reset" data-id="'+u.id+'">Reset link</button><button class="small sec" data-act="sync" data-id="'+u.id+'">Refresh</button>'+
+          (u.disabled?'<button class="small sec" data-act="enable" data-id="'+u.id+'">Enable</button>':'<button class="small bad" data-act="disable" data-id="'+u.id+'">Disable login</button>')+'<button class="small bad" data-act="delete" data-id="'+u.id+'">Delete</button></td></tr>';
       }).join(""):'<tr><td colspan="7" class="muted">No loan officers yet.</td></tr>';
 
       $("invites").innerHTML=j.invites.length?j.invites.map(function(i){
         var now=Date.now(), stt=i.revoked_at?'<span class="pill p-mute">Cancelled</span>':i.used_at?'<span class="pill p-ok">Used</span>':(new Date(i.expires_at).getTime()<now?'<span class="pill p-mute">Expired</span>':'<span class="pill p-warn">Open — expires '+d(i.expires_at)+'</span>');
         var open=!i.revoked_at&&!i.used_at&&new Date(i.expires_at).getTime()>=now;
         return '<tr><td>'+d(i.created_at)+'</td><td>'+esc(i.email||"Anyone with the link")+'<div class="muted">'+esc(i.note||"")+'</div></td><td>'+esc(priceLabel(i.setup_price_id))+'<div>'+esc(priceLabel(i.sub_price_id))+'</div></td><td>'+stt+'</td><td>'+
-          (open?'<button class="small sec" data-copy="'+esc(i.link)+'">Copy</button><button class="small bad" data-revoke="'+esc(i.token_hint)+'">Cancel link</button>':'')+'</td></tr>';
+          (open?'<button class="small sec" data-invplan="'+esc(i.token_hint)+'">Use plan selections above</button><button class="small sec" data-copy="'+esc(i.link)+'">Copy</button><button class="small bad" data-revoke="'+esc(i.token_hint)+'">Cancel link</button>':'')+'</td></tr>';
       }).join(""):'<tr><td colspan="5" class="muted">No links yet.</td></tr>';
     }).catch(function(e){$("setupBody").innerHTML='<div class="msg err">'+esc(e.message)+'</div>'});
   }
@@ -231,21 +233,60 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   document.addEventListener("click",function(ev){
     var b=ev.target.closest("button"); if(!b)return;
     if(b.dataset.copy){copy(b.dataset.copy,b);return}
+    if(b.dataset.copyprev){copy(b.previousElementSibling.value,b);return}
     if(b.dataset.revoke){if(!confirm("Cancel this registration link?"))return;call("POST","/invites/"+encodeURIComponent(b.dataset.revoke)+"/revoke").then(load).catch(function(e){msg($("invOut"),"err",e.message)});return}
     var act=b.dataset.act,id=b.dataset.id; if(!act)return;
-    if(act==="reset"){call("POST","/users/"+id+"/reset-link").then(function(r){$("userOut").innerHTML='<div class="msg ok">Password reset link (expires in '+r.expires_minutes+' minutes):<div class="linkbox"><input readonly value="'+esc(r.link)+'"><button class="small" onclick="__copy(this.previousElementSibling.value,this)">Copy</button></div></div>'}).catch(function(e){msg($("userOut"),"err",e.message)})}
+    if(act==="reset"){call("POST","/users/"+id+"/reset-link").then(function(r){$("userOut").innerHTML='<div class="msg ok">Password reset link (expires in '+r.expires_minutes+' minutes):<div class="linkbox"><input readonly value="'+esc(r.link)+'"><button class="small" data-copyprev="1">Copy</button></div></div>'}).catch(function(e){msg($("userOut"),"err",e.message)})}
     if(act==="docs"){call("GET","/users/"+id+"/docs").then(function(r){var h='<div class="msg ok"><strong>Signed documents</strong>';if(!r.signatures.length)h+='<div>None signed yet.</div>';r.signatures.forEach(function(x){h+='<div><a target="_blank" href="'+BASE+'/users/'+id+'/docs/'+esc(x.doc_key)+'.pdf">'+esc(x.doc_title)+'</a> — signed '+esc(new Date(x.signed_at).toLocaleString("en-US",{timeZone:"America/New_York"}))+' ET by '+esc(x.signer_name)+' ('+esc(x.tier)+', v'+esc(x.doc_version)+', '+esc(x.sig_method)+', IP '+esc(x.ip)+')</div>'});h+=r.w9?'<div><a target="_blank" href="'+BASE+'/users/'+id+'/docs/w9.pdf">W-9</a> — uploaded '+esc(d(r.w9.uploaded_at))+'</div>':'<div>W-9: not uploaded.</div>';$("userOut").innerHTML=h+'</div>'}).catch(function(e){msg($("userOut"),"err",e.message)})}
     if(act==="uploads"){call("GET","/users/"+id+"/uploads").then(function(r){var h='<div class="msg ok"><strong>Uploads</strong>';if(!r.uploads.length)h+='<div>None.</div>';r.uploads.forEach(function(x){h+='<div><a target="_blank" href="'+BASE+'/uploads/'+x.id+'.pdf">'+esc(x.filename)+'</a> — '+esc(x.note||"")+' ('+esc(d(x.uploaded_at))+')</div>'});$("userOut").innerHTML=h+'</div>'}).catch(function(e){msg($("userOut"),"err",e.message)})}
+    if(act==="plan"){var U=DATA.users.filter(function(x){return String(x.id)===String(id)})[0];var rec=DATA.prices.filter(function(p){return p.kind==="subscription"}),one=DATA.prices.filter(function(p){return p.kind==="setup"});
+      var h='<div class="msg ok"><strong>Change plan — '+esc(U.first_name+" "+U.last_name)+'</strong><div class="row"><div><label for="pMon">Monthly plan</label><select id="pMon">'+rec.map(function(p){return '<option value="'+esc(p.price_id)+'"'+(p.price_id===U.sub_price_id?" selected":"")+'>'+esc(p.name+" — "+money(p.amount,p.currency)+" / "+p.interval)+'</option>'}).join("")+'</select></div>'+
+        (U.setup_paid_at?'':'<div><label for="pSet">Setup fee</label><select id="pSet"><option value="">None</option>'+one.map(function(p){return '<option value="'+esc(p.price_id)+'"'+(p.price_id===U.setup_price_id?" selected":"")+'>'+esc(p.name+" — "+money(p.amount,p.currency))+'</option>'}).join("")+'</select></div>')+
+        '</div><div class="muted">'+(U.subscription_status?'Active subscription: the new monthly price starts with the next monthly invoice. No proration.':'Not paid yet: changes what the LO is charged at checkout.')+'</div><button class="small" data-planapply="'+U.id+'">Apply</button></div>';
+      $("userOut").innerHTML=h}
+    if(act==="delete"){var U2=DATA.users.filter(function(x){return String(x.id)===String(id)})[0];
+      $("userOut").innerHTML='<div class="msg err"><strong>Delete '+esc(U2.first_name+" "+U2.last_name)+'</strong><div>Removes the login and all of this LO\'s portal records: signed documents, W-9, uploads, loans, payouts, state addendums and handbook acknowledgements. This cannot be undone. Stripe keeps the customer and invoice history.</div>'+
+        (U2.subscription_status&&U2.subscription_status!=="canceled"?'<label><input type="radio" name="dBill" value="now"> Cancel the Stripe subscription now (no refund)</label><label><input type="radio" name="dBill" value="period_end"> Cancel at the end of the current billing period</label><label><input type="radio" name="dBill" value="none"> Leave the subscription in Stripe</label>':'<input type="radio" name="dBill" value="none" checked style="display:none">')+
+        '<label for="dMail">Type '+esc(U2.email)+' to confirm</label><input id="dMail" type="email" autocomplete="off"><button class="small bad" data-delapply="'+U2.id+'">Delete permanently</button></div>'}
     if(act==="sync"){b.disabled=true;call("POST","/users/"+id+"/sync").then(load).catch(function(e){msg($("userOut"),"err",e.message)})}
     if(act==="disable"){if(!confirm("Disable this LO's login? (Billing in Stripe is not changed.)"))return;call("POST","/users/"+id+"/disable",{}).then(load).catch(function(e){msg($("userOut"),"err",e.message)})}
     if(act==="enable"){call("POST","/users/"+id+"/disable",{enable:true}).then(load).catch(function(e){msg($("userOut"),"err",e.message)})}
   });
 
+  document.addEventListener("click",function(ev){
+    var b=ev.target.closest("button");if(!b)return;
+    if(b.dataset.planapply){var body={sub_price_id:$("pMon").value};if($("pSet"))body.setup_price_id=$("pSet").value;b.disabled=true;
+      call("POST","/users/"+b.dataset.planapply+"/plan",body).then(function(r){msg($("userOut"),"ok",r.paid?"Plan changed. The new monthly price applies from the next monthly invoice.":"Plan changed. The LO will be charged the new amounts at checkout.");load()}).catch(function(e){msg($("userOut"),"err",e.message)})}
+    if(b.dataset.delapply){var sel=document.querySelector('input[name="dBill"]:checked');if(!sel){alert("Choose what happens to billing.");return}
+      b.disabled=true;call("POST","/users/"+b.dataset.delapply+"/delete",{confirm_email:$("dMail").value,cancel:sel.value}).then(function(r){msg($("userOut"),"ok","Deleted. Billing: "+r.billing+".");load();if(window.__opsLoad)window.__opsLoad()}).catch(function(e){msg($("userOut"),"err",e.message);b.disabled=false})}
+    if(b.dataset.invplan){if(!$("subSel").value){alert("Pick the monthly subscription in Create a registration link first.");return}
+      call("POST","/invites/"+encodeURIComponent(b.dataset.invplan)+"/update",{setup_price_id:$("setupSel").value,sub_price_id:$("subSel").value,basic_price_id:$("basicSel").value}).then(function(){msg($("invOut"),"ok","Link updated with the plan selections above. The link itself is unchanged.");load()}).catch(function(e){msg($("invOut"),"err",e.message)})}
+  });
+
+  function acctLoad(){
+    call("GET","/account").then(function(r){
+      var h="";
+      if(r.via==="session"){h+='<div>Signed in as <strong>'+esc(r.email)+'</strong> <span class="pill p-ok">Two-factor on</span> <button class="small sec" id="aOut">Log out</button></div>'}
+      else if(!r.exists){h+='<div class="muted">Create your admin login. You will then sign in at https://myemployeeportal.turturhomeloans.com with this email and password and set up an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, etc.) on first sign-in.</div>'}
+      else{h+='<div>Admin login: <strong>'+esc(r.email)+'</strong> '+(r.totp_enabled?'<span class="pill p-ok">Two-factor on</span>':'<span class="pill p-warn">Two-factor not set up yet — sign in at myemployeeportal.turturhomeloans.com to finish</span>')+'</div>'}
+      h+='<div class="row"><div><label for="aEmail">'+(r.exists?"Admin email":"Email")+'</label><input id="aEmail" type="email" autocomplete="username" value="'+esc(r.email||"")+'"></div><div><label for="aPw">'+(r.exists?"New password":"Password")+' (12+ characters)</label><input id="aPw" type="password" autocomplete="new-password"></div></div><button class="small" id="aSave">'+(r.exists?"Update email / password":"Create admin login")+'</button>';
+      if(r.via!=="session"&&r.exists&&r.totp_enabled)h+='<button class="small sec" id="a2fa">Reset two-factor</button>';
+      h+='<div style="margin-top:10px">This secret admin link: '+(r.link_forced_on?'<span class="pill p-warn">Forced on by server setting</span>':r.link_disabled?'<span class="pill p-mute">Off</span> <button class="small sec" id="aLinkOn">Turn back on</button>':'<span class="pill p-ok">On</span>'+(r.totp_enabled?' <button class="small bad" id="aLinkOff">Turn off the link</button>':' <span class="muted">(can be turned off after two-factor is set up)</span>'))+'</div>';
+      $("acctBody").innerHTML=h;
+      if($("aOut"))$("aOut").onclick=function(){fetch("/lo-portal/admin-logout",{method:"POST"}).then(function(){location.href="/"})};
+      $("aSave").onclick=function(){call("POST","/account",{email:$("aEmail").value,password:$("aPw").value}).then(function(){msg($("acctOut"),"ok",r.exists?"Saved.":"Admin login created. Sign in at https://myemployeeportal.turturhomeloans.com to set up two-factor.");$("aPw").value="";acctLoad()}).catch(function(e){msg($("acctOut"),"err",e.message)})};
+      if($("a2fa"))$("a2fa").onclick=function(){if(!confirm("Reset two-factor? You will set up the authenticator app again at your next sign-in."))return;call("POST","/account/reset-2fa").then(function(){msg($("acctOut"),"ok","Two-factor reset.");acctLoad()}).catch(function(e){msg($("acctOut"),"err",e.message)})};
+      if($("aLinkOff"))$("aLinkOff").onclick=function(){if(!confirm("Turn off this secret admin link? After this, admin access is only through your login at myemployeeportal.turturhomeloans.com."))return;call("POST","/account/link",{disabled:true}).then(function(){msg($("acctOut"),"ok","The admin link is off.");if(r.via!=="session")setTimeout(function(){location.reload()},1500);else acctLoad()}).catch(function(e){msg($("acctOut"),"err",e.message)})};
+      if($("aLinkOn"))$("aLinkOn").onclick=function(){call("POST","/account/link",{disabled:false}).then(function(){msg($("acctOut"),"ok","The admin link is on.");acctLoad()}).catch(function(e){msg($("acctOut"),"err",e.message)})};
+    }).catch(function(e){$("acctBody").innerHTML='<div class="msg err">'+esc(e.message)+'</div>'});
+  }
+  acctLoad();
+
   $("createBtn").onclick=function(){
     var btn=this; btn.disabled=true;
     call("POST","/invites",{setup_price_id:$("setupSel").value,sub_price_id:$("subSel").value,basic_price_id:$("basicSel").value,email:$("email").value,note:$("note").value,demo:$("demo").checked,expires_days:$("days").value})
       .then(function(r){
-        $("createOut").innerHTML='<div class="msg ok">Link created — expires in '+r.expires_days+' days. Send it to the LO:<div class="linkbox"><input readonly value="'+esc(r.link)+'"><button class="small" onclick="__copy(this.previousElementSibling.value,this)">Copy</button></div></div>';
+        $("createOut").innerHTML='<div class="msg ok">Link created — expires in '+r.expires_days+' days. Send it to the LO:<div class="linkbox"><input readonly value="'+esc(r.link)+'"><button class="small" data-copyprev="1">Copy</button></div></div>';
         $("email").value="";$("note").value="";btn.disabled=false;load();
       }).catch(function(e){msg($("createOut"),"err",e.message);btn.disabled=false});
   };

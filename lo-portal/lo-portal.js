@@ -21,6 +21,7 @@ import crypto from "crypto";
 import fetch from "node-fetch";
 import { mountLoSign, SIGN_KEYS, listDocs } from "./lo-sign.js";
 import { mountLoOps } from "./lo-ops.js";
+import { createAdminAuth } from "./lo-admin-auth.js";
 
 const STRIPE_API_VERSION = "2024-06-20";
 const AGREEMENT_VERSION = "2026-10-07";
@@ -65,6 +66,7 @@ export function mountLoPortal(app, deps) {
   const portalUrl = () => String(process.env.LO_PORTAL_URL || "https://turturhomeloans.com/").trim();
   const publicBase = () => String(process.env.PUBLIC_BASE_URL || "https://bonzo-sync.onrender.com").replace(/\/+$/, "");
   const log = (...a) => console.log("[LO]", ...a);
+  const adminAuth = createAdminAuth({ db: () => db(), sha256, randToken, hashPassword: (p) => hashPassword(p), verifyPassword: (p, h) => verifyPassword(p, h), getConfig: (k) => getConfig(k), setConfig: (k, v) => setConfig(k, v), log });
 
   function scryptAsync(pw, salt) {
     return new Promise((res, rej) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? rej(e) : res(k))));
@@ -395,6 +397,35 @@ export function mountLoPortal(app, deps) {
     return !needsPayment(u) && !u.initial_paid_at && !u.setup_paid_at;
   }
 
+  // ---------- security headers (portal host + every /lo-portal response) ----------
+  const adminScriptHashes = [];
+  String(deps.adminHtml || "").replace(/<script>([\s\S]*?)<\/script>/g, (m, body) => { adminScriptHashes.push("'sha256-" + crypto.createHash("sha256").update(body).digest("base64") + "'"); return m; });
+  const CSP_PORTAL = [
+    "default-src 'self'",
+    "script-src 'self' https://js.stripe.com https://*.stripe.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https://turturhomeloans.com https://*.stripe.com",
+    "connect-src 'self' https://api.stripe.com https://*.stripe.com https://*.stripe.network",
+    "frame-src https://js.stripe.com https://*.stripe.com https://*.stripe.network",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+  ].join("; ");
+  const CSP_ADMIN = ["default-src 'self'", "script-src 'self' " + adminScriptHashes.join(" "), "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "connect-src 'self'",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"].join("; ");
+  app.use((req, res, next) => {
+    const host = String(req.headers.host || "").split(":")[0].toLowerCase();
+    const onPortal = host === String(process.env.LO_PORTAL_HOST || "myemployeeportal.turturhomeloans.com").toLowerCase();
+    if (!onPortal && !req.path.startsWith("/lo-portal")) return next();
+    if (req.path.startsWith("/lo-portal/stripe/webhook")) return next();
+    res.setHeader("Strict-Transport-Security", "max-age=31536000");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "same-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    res.setHeader("Content-Security-Policy", /^\/lo-portal\/admin\/[^/]+\/?$/.test(req.path) ? CSP_ADMIN : CSP_PORTAL);
+    next();
+  });
+
   // ---------- dedicated portal host (myemployeeportal.turturhomeloans.com) ----------
   // On this hostname bonzo-sync serves ONLY the portal page + its /lo-portal API. Every other
   // bonzo-sync route (lead intake, admin, webhooks, etc.) returns 404 on this host.
@@ -417,7 +448,7 @@ export function mountLoPortal(app, deps) {
     const host = String(req.headers.host || "").split(":")[0].toLowerCase();
     if (host !== PORTAL_HOST) return next();
     res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
-    if (req.path.startsWith("/lo-portal/admin")) return res.status(404).type("text/plain").send("Not found");
+    if ((req.path === "/lo-portal/admin" || req.path.startsWith("/lo-portal/admin/")) && !(req.path === "/lo-portal/admin/session" || req.path.startsWith("/lo-portal/admin/session/"))) return res.status(404).type("text/plain").send("Not found");
     if (req.path.startsWith("/lo-portal/")) return next();
     if (req.path === "/robots.txt") return res.type("text/plain").send("User-agent: *\nDisallow: /\n");
     if ((req.method === "GET" || req.method === "HEAD") && (req.path === "/" || req.path === "/index.html")) {
@@ -560,6 +591,8 @@ export function mountLoPortal(app, deps) {
   app.post("/lo-portal/login", json, wrap(async (req, res) => {
     if (limited(req, "login", 10, 900000)) return res.status(429).json({ ok: false, error: "Too many attempts. Wait 15 minutes and try again." });
     const email = normEmail(req.body && req.body.email);
+    const adm = await adminAuth.tryLogin(req, email, req.body && req.body.password);
+    if (adm) return res.status(adm.status).json(adm.body);
     const pool = await db();
     const { rows } = await pool.query("SELECT * FROM lo_users WHERE mode=$1 AND email=$2", [stripeMode(), email]);
     const u = rows[0];
@@ -938,9 +971,16 @@ export function mountLoPortal(app, deps) {
     const got = String(req.params.code || "");
     return !!want && want.length >= 16 && got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
   }
+  async function adminAuthorized(req) {
+    if (req.params.code === "session") return !!(await adminAuth.adminFromCookie(req));
+    if (await adminAuth.linkDisabled()) return false;
+    return adminOk(req);
+  }
   function adminWrap(handler) {
     return async (req, res) => {
-      if (!adminOk(req)) return res.status(403).json({ ok: false, error: "bad code" });
+      let allowed = false;
+      try { allowed = await adminAuthorized(req); } catch (e) { log("admin auth error", e.message); }
+      if (!allowed) return res.status(403).json({ ok: false, error: req.params.code === "session" ? "Your admin session ended. Log in again." : "bad code" });
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
       try {
@@ -1045,13 +1085,91 @@ export function mountLoPortal(app, deps) {
   }));
 
   // Admin page (served by bonzo-sync; not on the public site)
-  app.get("/lo-portal/admin/:code", (req, res) => {
-    if (!adminOk(req)) return res.status(403).send("Forbidden");
+  app.get("/lo-portal/admin/:code", async (req, res) => {
+    let allowed = false;
+    try { allowed = await adminAuthorized(req); } catch (e) { log("admin page auth error", e.message); }
+    if (!allowed) {
+      if (req.params.code === "session") return res.redirect(302, "/");
+      return res.status(403).type("text/plain").send((await adminAuth.linkDisabled().catch(() => false)) ? "This admin link is turned off. Log in at https://myemployeeportal.turturhomeloans.com" : "Forbidden");
+    }
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(deps.adminHtml || "<p>admin page not loaded</p>");
   });
+
+  adminAuth.mount(app, json, wrap, limited, adminWrap);
+
+  // Change a loan officer's plan. With an active subscription the new monthly price starts with the next
+  // invoice (no proration, per the no-proration fee terms); before payment it just changes what checkout charges.
+  app.post("/lo-portal/admin/:code/users/:id/plan", json, adminWrap(async (req, res) => {
+    const pool = await db();
+    const { rows } = await pool.query("SELECT * FROM lo_users WHERE id=$1 AND mode=$2", [req.params.id, stripeMode()]);
+    const u = rows[0];
+    if (!u) return res.status(404).json({ ok: false, error: "not found" });
+    const b = req.body || {};
+    const subId = String(b.sub_price_id || "").trim() || u.sub_price_id;
+    const setupId = b.setup_price_id === undefined ? u.setup_price_id : (String(b.setup_price_id || "").trim() || null);
+    const { sub } = await validatePrices(setupId, subId);
+    let effective = "now";
+    if (u.subscription_id && sub && subId !== u.sub_price_id) {
+      const s = await stripe("GET", "/subscriptions/" + u.subscription_id, {});
+      if (["canceled", "incomplete_expired"].includes(s.status)) throw Object.assign(new Error("This subscription has ended."), { status: 400 });
+      const item = ((s.items && s.items.data) || []).find((it) => it.price && it.price.id === u.sub_price_id) || ((s.items && s.items.data) || []).find((it) => !(it.metadata && it.metadata.lo_state_id));
+      if (!item) throw Object.assign(new Error("Could not find the plan on this subscription."), { status: 400 });
+      await stripe("POST", "/subscription_items/" + item.id, { price: subId, proration_behavior: "none" });
+      effective = s.current_period_end ? new Date(s.current_period_end * 1000).toISOString() : "next invoice";
+    }
+    if (u.setup_paid_at && setupId !== u.setup_price_id) throw Object.assign(new Error("The setup fee is already paid; it cannot be changed."), { status: 400 });
+    await pool.query("UPDATE lo_users SET sub_price_id=$2, setup_price_id=$3, updated_at=now() WHERE id=$1", [u.id, subId, setupId]);
+    res.json({ ok: true, effective, paid: !!u.subscription_id });
+  }));
+
+  // Change the plan choices on a registration link that has not been used yet.
+  app.post("/lo-portal/admin/:code/invites/:hint/update", json, adminWrap(async (req, res) => {
+    const b = req.body || {};
+    const setupId = String(b.setup_price_id || "").trim() || null;
+    const subId = String(b.sub_price_id || "").trim() || null;
+    const basicId = String(b.basic_price_id || "").trim() || null;
+    await validatePrices(setupId, subId);
+    if (basicId) { if (!subId) throw Object.assign(new Error("Pick the Premium subscription too."), { status: 400 }); await validatePrices(setupId, basicId); }
+    const pool = await db();
+    const r = await pool.query("UPDATE lo_invites SET setup_price_id=$3, sub_price_id=$4, basic_price_id=$5 WHERE mode=$1 AND token_hint=$2 AND used_at IS NULL AND revoked_at IS NULL AND expires_at > now() RETURNING token_hint", [stripeMode(), req.params.hint, setupId, subId, basicId]);
+    if (!r.rowCount) throw Object.assign(new Error("Only an open, unused link can be changed."), { status: 400 });
+    res.json({ ok: true });
+  }));
+
+  // Delete a loan officer: optionally cancel billing in Stripe, then remove the account and all of its portal records.
+  // Stripe keeps the customer and its invoice history.
+  app.post("/lo-portal/admin/:code/users/:id/delete", json, adminWrap(async (req, res) => {
+    const pool = await db();
+    const { rows } = await pool.query("SELECT * FROM lo_users WHERE id=$1 AND mode=$2", [req.params.id, stripeMode()]);
+    const u = rows[0];
+    if (!u) return res.status(404).json({ ok: false, error: "not found" });
+    const b = req.body || {};
+    if (normEmail(b.confirm_email) !== u.email) throw Object.assign(new Error("Type the loan officer's email exactly to confirm."), { status: 400 });
+    const cancel = ["now", "period_end", "none"].includes(b.cancel) ? b.cancel : null;
+    if (!cancel) throw Object.assign(new Error("Choose what happens to billing."), { status: 400 });
+    let billing = "no subscription";
+    if (u.subscription_id) {
+      const s = await stripe("GET", "/subscriptions/" + u.subscription_id, {}).catch(() => null);
+      if (s && !["canceled", "incomplete_expired"].includes(s.status)) {
+        if (cancel === "now") { await stripe("DELETE", "/subscriptions/" + u.subscription_id, { prorate: "false", invoice_now: "false" }); billing = "cancelled now"; }
+        else if (cancel === "period_end") { await stripe("POST", "/subscriptions/" + u.subscription_id, { cancel_at_period_end: "true", proration_behavior: "none" }); billing = "ends " + new Date(s.current_period_end * 1000).toISOString().slice(0, 10); }
+        else billing = "left active in Stripe";
+      } else billing = "already ended";
+    }
+    const tablesToClear = ["lo_sessions", "lo_password_resets", "lo_signatures", "lo_w9", "lo_loans", "lo_bonuses", "lo_adjustments", "lo_payouts", "lo_handbook_acks", "lo_states", "lo_uploads"];
+    const removed = {};
+    for (const t of tablesToClear) {
+      try { const r = await pool.query("DELETE FROM " + t + " WHERE lo_user_id=$1", [u.id]); removed[t] = r.rowCount; }
+      catch (e) { if (e.code !== "42P01") throw e; }
+    }
+    await pool.query("UPDATE lo_invites SET lo_user_id=NULL WHERE lo_user_id=$1", [u.id]);
+    await pool.query("DELETE FROM lo_users WHERE id=$1", [u.id]);
+    log("LO deleted by admin", u.id, u.email, billing);
+    res.json({ ok: true, billing, removed });
+  }));
 
   Object.assign(ctxSign, { app, db, requireUser, wrap, adminWrap, bigJson, json, notifyOwner, getPrice, log, stripeMode, stripe, getConfig, setConfig, portalUrl, sendMail, mailConfigured });
   mountLoSign(ctxSign);
