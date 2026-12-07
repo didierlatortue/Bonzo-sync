@@ -169,16 +169,32 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
         r.pending.forEach(function(p,i){h+='<tr><td><input type="checkbox" class="csItem" data-kind="'+p.kind+'" data-id="'+p.id+'" checked style="width:auto"></td><td>'+esc(p.lo_name)+(p.demo?' <span class="pill p-warn">DEMO</span>':'')+'</td><td>'+esc(p.title)+'</td><td>'+esc(new Date(p.signed_at).toLocaleString("en-US",{timeZone:"America/New_York"}))+'</td><td><a target="_blank" href="'+BASE+'/countersign/'+p.kind+'/'+p.id+'.pdf">Open</a></td></tr>'});
         h+='</tbody></table></div>';
         if(CODE==="session"){
-          h+='<label style="margin-top:12px"><input type="checkbox" id="csConsent" style="width:auto"> I have reviewed the checked documents and agree to sign them electronically for Turtur Home Loans LLC.</label><div class="row"><div><label for="csName">Type your full name (Didier Latortue)</label><input id="csName" type="text" autocomplete="off"></div></div><button id="csBtn">Sign checked documents</button>';
+          h+='<label style="margin-top:12px"><input type="checkbox" id="csConsent" style="width:auto"> I have reviewed the checked documents and agree to sign them electronically for Turtur Home Loans LLC.</label><div class="row"><div><label for="csName">Type your full name (Didier Latortue)</label><input id="csName" type="text" autocomplete="off"></div></div>'+
+            '<div style="margin:10px 0"><label style="display:inline-flex;gap:6px;margin-right:16px"><input type="radio" name="csMode" value="typed" checked style="width:auto"> Use my typed name as my signature</label><label style="display:inline-flex;gap:6px"><input type="radio" name="csMode" value="drawn" style="width:auto"> Draw my signature</label></div>'+
+            '<div id="csPadWrap" style="display:none;margin-bottom:10px"><canvas id="csPad" width="600" height="160" style="width:100%;max-width:600px;height:160px;border:1px solid #c9ced6;border-radius:8px;background:#fff;touch-action:none;cursor:crosshair"></canvas><div><button type="button" id="csClear" class="secondary" style="margin-top:6px">Clear</button></div></div>'+
+            '<button id="csBtn">Sign checked documents</button>';
         } else h+='<div class="msg err">Sign from your admin login at https://myemployeeportal.turturhomeloans.com.</div>';
       }
       if(r.done.length)h+='<details style="margin-top:12px"><summary class="muted">Recently signed ('+r.done.length+')</summary>'+r.done.map(function(x){return '<div class="muted">'+esc(x.lo_name)+' — '+esc(x.title)+' — '+esc(new Date(x.thlb_signed_at).toLocaleString("en-US",{timeZone:"America/New_York"}))+'</div>'}).join("")+'</details>';
       $("csBody").innerHTML=h;
+      var pad=$("csPad"),inked=false;
+      if(pad){
+        var ctx=pad.getContext("2d"),drawing=false;ctx.lineWidth=2.5;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#0b1f3a";
+        var pt=function(e){var r=pad.getBoundingClientRect();return {x:(e.clientX-r.left)*pad.width/r.width,y:(e.clientY-r.top)*pad.height/r.height}};
+        pad.addEventListener("pointerdown",function(e){drawing=true;pad.setPointerCapture(e.pointerId);var q=pt(e);ctx.beginPath();ctx.moveTo(q.x,q.y);e.preventDefault()});
+        pad.addEventListener("pointermove",function(e){if(!drawing)return;var q=pt(e);ctx.lineTo(q.x,q.y);ctx.stroke();inked=true;e.preventDefault()});
+        var up=function(){drawing=false};pad.addEventListener("pointerup",up);pad.addEventListener("pointercancel",up);
+        $("csClear").addEventListener("click",function(){ctx.clearRect(0,0,pad.width,pad.height);inked=false});
+        [].slice.call(document.querySelectorAll('input[name="csMode"]')).forEach(function(r){r.addEventListener("change",function(){$("csPadWrap").style.display=(this.value==="drawn"&&this.checked)?"block":"none"})});
+      }
       if($("csBtn"))$("csBtn").onclick=function(){
         var items=[].slice.call(document.querySelectorAll(".csItem")).filter(function(x){return x.checked}).map(function(x){return {kind:x.dataset.kind,id:Number(x.dataset.id)}});
         if(!items.length){msg($("csOut"),"err","Check at least one document.");return}
         var b=this;b.disabled=true;
-        call("POST","/countersign",{items:items,consent:$("csConsent").checked,name:$("csName").value,method:"typed"}).then(function(r){msg($("csOut"),"ok","Signed "+r.signed+" document"+(r.signed===1?"":"s")+". The loan officer's copy now includes your countersignature.");csLoad()}).catch(function(e){msg($("csOut"),"err",e.message);b.disabled=false});
+        var modeEl=document.querySelector('input[name="csMode"]:checked'),mode=modeEl?modeEl.value:"typed";
+        if(mode==="drawn"&&!inked){msg($("csOut"),"err","Draw your signature in the box.");b.disabled=false;return}
+        var body={items:items,consent:$("csConsent").checked,name:$("csName").value,method:mode};if(mode==="drawn")body.image=pad.toDataURL("image/png");
+        call("POST","/countersign",body).then(function(r){msg($("csOut"),"ok","Signed "+r.signed+" document"+(r.signed===1?"":"s")+". The loan officer's copy now includes your countersignature.");csLoad()}).catch(function(e){msg($("csOut"),"err",e.message);b.disabled=false});
       };
     }).catch(function(e){$("csBody").innerHTML='<div class="msg err">'+esc(e.message)+'</div>'});
   }
