@@ -7,7 +7,7 @@
   if (!ROOT) { ROOT = document.createElement("div"); ROOT.id = "lo-portal"; document.body.appendChild(ROOT); }
   ROOT.removeAttribute("style"); // drop the WordPress loading-placeholder styling
   var TOKEN_KEY = "thl_lo_token";
-  var cfg = null, stripeJs = null, activeCheckout = null;
+  var cfg = null, stripeJs = null, activeCheckout = null, ME = null;
 
   // ---------- styles (matches turturhomeloans.com: Prata / Montserrat / Crimson Text, navy #0A375F, blue #3D8CC8) ----------
   (function () {
@@ -111,16 +111,16 @@
   }
   function money(cents, cur) { return (Number(cents || 0) / 100).toLocaleString("en-US", { style: "currency", currency: (cur || "usd").toUpperCase() }); }
   function dateStr(v) { if (!v) return "—"; var d = typeof v === "number" ? new Date(v * 1000) : new Date(v); return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }); }
-  function getTok() { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return window.__thlTok || null; } }
-  function setTok(t) { window.__thlTok = t; try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  // Sessions are an HttpOnly cookie set by the server; nothing is kept in browser storage. Remove any token an older version stored.
+  try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  function setTok() {}
   function params() { return new URLSearchParams(location.search); }
   function cleanUrl(keys) { var u = new URL(location.href); keys.forEach(function (k) { u.searchParams.delete(k); }); history.replaceState(null, "", u.pathname + (u.search ? u.search : "") + u.hash); }
   function api(method, path, body) {
     var headers = { "Content-Type": "application/json" };
-    var t = getTok(); if (t) headers.Authorization = "Bearer " + t;
     return fetch(API + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, cache: "no-store" })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
-        if (r.status === 401 && path !== "/login") { setTok(null); }
+        if (r.status === 401 && path !== "/login") { ME = null; }
         if (!r.ok || j.ok === false) { var e = new Error(j.error || ("Request failed (" + r.status + ")")); e.status = r.status; throw e; }
         return j; }); });
   }
@@ -309,7 +309,6 @@
 
   function viewAccount(msg) {
     destroyCheckout();
-    if (!getTok()) return viewLogin(msg);
     loading("Loading your account…");
     api("GET", "/me").then(function (me) {
       ME = me;
@@ -334,12 +333,11 @@
   }
 
   // ---------- portal (after signup is complete) ----------
-  var ME = null;
   var TABS = [["home", "Home"], ["commission", "Commission"], ["payroll", "Payroll"], ["documents", "Documents"], ["handbook", "Handbook"]];
   function curTab() { var t = (location.hash || "").replace(/^#\/?/, "").split("/")[0]; return TABS.some(function (x) { return x[0] === t; }) ? t : "home"; }
   function go(tab, msg) { if (curTab() === tab && location.hash) route(msg); else { PENDING_MSG = msg || null; location.hash = "#/" + tab; } }
   var PENDING_MSG = null;
-  window.addEventListener("hashchange", function () { if (ME && getTok()) { var m = PENDING_MSG; PENDING_MSG = null; route(m); } });
+  window.addEventListener("hashchange", function () { if (ME) { var m = PENDING_MSG; PENDING_MSG = null; route(m); } });
   function route(msg) {
     destroyCheckout();
     var t = curTab();
@@ -448,14 +446,22 @@
   // ----- Payroll -----
   function tabPayroll(msg) {
     tabLoading("payroll");
-    Promise.all([api("GET", "/payouts"), api("GET", "/me"), api("GET", "/states")]).then(function (r) {
-      var d = r[0]; ME = r[1]; var states = r[2];
+    Promise.all([api("GET", "/payouts"), api("GET", "/me"), api("GET", "/states"), api("GET", "/payment-methods"), api("GET", "/payauth")]).then(function (r) {
+      var d = r[0]; ME = r[1]; var states = r[2], methods = r[3].methods, pa = r[4];
       var s = d.summary, c = [];
       c.push(h("div", { class: "lp-card" }, [h("h1", { text: "Payroll" }), h("p", { class: "lp-muted", text: "Your commission payouts, tax forms and platform subscription." })]));
       var next = h("div", { class: "lp-card lp-hero" }, [h("span", { text: "Next payout" }), h("span", { class: "lp-kv", text: s.next_payout ? money(s.next_payout.amount) : "—" }),
         h("span", { text: s.next_payout ? dStr(s.next_payout.pay_date) + " · " + s.next_payout.count + " item" + (s.next_payout.count === 1 ? "" : "s") : "Nothing scheduled yet" })]);
-      var method = h("div", { class: "lp-card" }, [h("h2", { text: "How you're paid" }), h("p", { text: "Commission is paid by direct deposit on the 15th and 30th." }),
-        h("p", { class: "lp-muted lp-small", text: "To change your deposit account, contact Turtur Home Loans at info@turturhomeloans.com." })]);
+      var method = h("div", { class: "lp-card" }, [h("h2", { text: "How you're paid" }), h("p", { text: "Commission is paid by direct deposit on the 15th and 30th." })]);
+      if (pa.on_file) {
+        method.appendChild(h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: pa.on_file.bank + " · " + pa.on_file.type + " ending " + pa.on_file.last4 }), badge("b-ok", "On file")])]));
+        method.appendChild(h("p", { class: "lp-muted lp-small", text: "Payment Authorization signed " + dateStr(pa.on_file.signed_at) + "." }));
+        method.appendChild(h("button", { class: "lp-link", type: "button", text: "View signed form", onclick: function () { openPdf("/payauth/pdf"); } }));
+        method.appendChild(h("div", {}, [h("button", { class: "lp-btn lp-sec", type: "button", text: "Change deposit account", onclick: function () { viewPayAuth(); } })]));
+      } else {
+        method.appendChild(errBox("Complete your Payment Authorization so commissions can be deposited."));
+        method.appendChild(h("button", { class: "lp-btn", type: "button", text: "Complete Payment Authorization", onclick: function () { viewPayAuth(); } }));
+      }
       c.push(h("div", { class: "lp-grid" }, [next, method]));
       var hist = h("div", { class: "lp-card" }, [h("h2", { text: "Payouts" })]);
       if (!d.runs.length) hist.appendChild(h("p", { class: "lp-muted", text: "No payouts yet." }));
@@ -469,12 +475,12 @@
         h("div", { class: "lp-items" }, [h("div", {}, [h("span", { text: "Form W-9" }), d.w9_on_file ? badge("b-ok", "On file") : badge("b-warn", "Not on file")]),
           h("div", {}, [h("span", { text: "Paid to you in " + new Date().getFullYear() }), h("strong", { text: money(s.paid_ytd) })]),
           h("div", {}, [h("span", { text: "Form 1099-NEC" }), h("span", { class: "lp-muted", text: "Sent each January for the prior year" })])])]));
-      billingParts(ME, states).forEach(function (x) { c.push(x); });
+      billingParts(ME, states, methods).forEach(function (x) { c.push(x); });
       portal("payroll", c, msg);
     }).catch(function (e) { tabError("payroll", e, function () { tabPayroll(); }); });
   }
 
-  function billingParts(me, states) {
+  function billingParts(me, states, methods) {
     var out = [h("h2", { class: "lp-section", text: "Platform subscription" })];
     var paidStates = ((states && states.states) || []).filter(function (x) { return x.status === "paid"; });
     if (me.demo) {
@@ -501,14 +507,24 @@
     }
     if (me.plan.setup_paid_at) subCard.appendChild(h("p", { class: "lp-muted", text: "Setup fee paid " + dateStr(me.plan.setup_paid_at) + "." }));
 
-    var pmCard = h("div", { class: "lp-card" }, [h("h2", { text: "Payment method" })]);
-    var pm = me.payment_method;
-    pmCard.appendChild(h("p", { text: !pm ? "No payment method on file." : pm.type === "card" ? (pm.brand.charAt(0).toUpperCase() + pm.brand.slice(1)) + " ending in " + pm.last4 + " (expires " + pm.exp + ")" : pm.type === "bank" ? (pm.bank || "Bank account") + " ending in " + pm.last4 : pm.type }));
-    if (s && (s.status === "past_due" || s.status === "unpaid")) pmCard.appendChild(errBox("Your last payment did not go through. Update your payment method below and we'll retry it right away."));
+    var pmCard = h("div", { class: "lp-card" }, [h("h2", { text: "Payment methods" }), h("p", { class: "lp-muted lp-small", text: "Saved securely by Stripe. The one marked below is charged for your monthly fees; you can pick any saved one when you pay for an added state." })]);
+    var pmErr = h("div");
+    (methods || []).forEach(function (m) {
+      var label = m.type === "card" ? (m.brand.charAt(0).toUpperCase() + m.brand.slice(1)) + " ending in " + m.last4 + " (expires " + m.exp + ")" : (m.bank || "Bank account") + " ending in " + m.last4;
+      var acts = [];
+      if (m.default) acts.push(badge("b-ok", "Used for monthly fees"));
+      else {
+        acts.push(h("button", { class: "lp-link", type: "button", text: "Use for monthly fees", onclick: function () { pmErr.innerHTML = ""; api("POST", "/payment-methods/default", { id: m.id }).then(function () { go("payroll", "Your monthly fees will be charged to " + label + "."); }).catch(function (e) { pmErr.appendChild(errBox(e.message)); }); } }));
+        acts.push(h("button", { class: "lp-link", type: "button", text: "Remove", onclick: function () { if (!confirm("Remove " + label + "?")) return; pmErr.innerHTML = ""; api("POST", "/payment-methods/remove", { id: m.id }).then(function () { go("payroll", "Removed."); }).catch(function (e) { pmErr.appendChild(errBox(e.message)); }); } }));
+      }
+      pmCard.appendChild(h("div", { class: "lp-row-item" }, [h("span", { text: label }), h("div", { class: "lp-acts" }, acts)]));
+    });
+    if (!(methods || []).length) pmCard.appendChild(h("p", { text: "No payment method on file." }));
+    if (s && (s.status === "past_due" || s.status === "unpaid")) pmCard.appendChild(errBox("Your last payment did not go through. Add or choose a payment method and we'll retry it right away."));
     var pmBox = h("div", { class: "lp-checkout", style: "display:none" });
-    var pmBtn = h("button", { class: "lp-btn", text: "Update payment method", onclick: function () { pmBtn.style.display = "none"; pmCancel.style.display = ""; pmBox.style.display = ""; mountCheckout(pmBox, "/payment-method/session"); } });
+    var pmBtn = h("button", { class: "lp-btn", text: "Add a new card or bank account", onclick: function () { pmBtn.style.display = "none"; pmCancel.style.display = ""; pmBox.style.display = ""; mountCheckout(pmBox, "/payment-method/session"); } });
     var pmCancel = h("button", { class: "lp-btn lp-sec", style: "display:none", text: "Close", onclick: function () { destroyCheckout(); pmBox.innerHTML = ""; pmBox.style.display = "none"; pmCancel.style.display = "none"; pmBtn.style.display = ""; } });
-    pmCard.appendChild(pmBtn); pmCard.appendChild(pmCancel); pmCard.appendChild(pmBox);
+    pmCard.appendChild(pmErr); pmCard.appendChild(pmBtn); pmCard.appendChild(pmCancel); pmCard.appendChild(pmBox);
     out.push(h("div", { class: "lp-grid" }, [subCard, pmCard]));
 
     var invCard = h("div", { class: "lp-card" }, [h("h2", { text: "Billing history" })]);
@@ -546,6 +562,59 @@
     }
     out.push(acct);
     return out;
+  }
+
+  // ----- Payment Authorization (deposit account) -----
+  function viewPayAuth() {
+    tabLoading("payroll", "Loading the form…");
+    api("GET", "/payauth").then(function (d) {
+      var c = [h("div", { class: "lp-card" }, [h("a", { href: "#/payroll", class: "lp-small", text: "Back to Payroll" }), h("h1", { text: "Payment Authorization Form" }),
+        h("p", { class: "lp-muted", text: "Your deposit account for commissions, and your authorization for platform fees. Account numbers are stored encrypted and are never emailed." })])];
+      c.push(h("div", { class: "lp-card" }, [h("h2", { text: d.preview.title }), h("div", { class: "lp-doc" }, d.preview.blocks.map(blockEl))]));
+      var f = {};
+      function field(id, label, type, extra) { f[id] = h("input", Object.assign({ type: type, id: "lp-pa-" + id, autocomplete: "off" }, extra || {})); return h("div", {}, [h("label", { for: "lp-pa-" + id, text: label }), f[id]]); }
+      var typeSel = h("select", { id: "lp-pa-type", class: "lp-select" }, [h("option", { value: "", text: "Choose" }), h("option", { value: "checking", text: "Checking" }), h("option", { value: "savings", text: "Savings" })]);
+      var file = h("input", { type: "file", id: "lp-pa-file", accept: "application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" });
+      var consent = h("input", { type: "checkbox", id: "lp-pa-c" }), readCb = h("input", { type: "checkbox", id: "lp-pa-r" });
+      var nameIn = h("input", { type: "text", id: "lp-pa-name", autocomplete: "off" });
+      var pad = sigPad();
+      var padWrap = h("div", { style: "display:none" }, [h("label", { text: "Draw your signature" }), pad.el, h("button", { class: "lp-link", type: "button", text: "Clear", onclick: pad.clear })]);
+      var mT = h("input", { type: "radio", name: "lp-pa-m", id: "lp-pa-m1", checked: "checked" }), mD = h("input", { type: "radio", name: "lp-pa-m", id: "lp-pa-m2" });
+      function sync() { padWrap.style.display = mD.checked ? "" : "none"; }
+      mT.addEventListener("change", sync); mD.addEventListener("change", sync);
+      var err = h("div"), sb = h("button", { class: "lp-btn", type: "button", text: "Sign and save" });
+      sb.addEventListener("click", function () {
+        err.innerHTML = "";
+        if (!consent.checked) return err.appendChild(errBox("Check the electronic signature consent box."));
+        if (!readCb.checked) return err.appendChild(errBox("Confirm that you have read the form."));
+        var fl = file.files && file.files[0];
+        if (!fl) return err.appendChild(errBox("Attach a voided check or bank letter."));
+        if (fl.size > 4 * 1024 * 1024) return err.appendChild(errBox("The attachment is larger than 4 MB."));
+        var sig = { method: mD.checked ? "drawn" : "typed", name: nameIn.value };
+        if (mD.checked) { if (!pad.has()) return err.appendChild(errBox("Draw your signature in the box.")); sig.image = pad.png(); }
+        busy(sb, true, "Sign and save");
+        var rd = new FileReader();
+        rd.onload = function () {
+          api("POST", "/payauth", { holder: f.holder.value, bank_name: f.bank.value, routing: f.routing.value, account: f.account.value, account_confirm: f.account2.value, account_type: typeSel.value,
+            consent: true, read: true, sig: sig, attachment: { filename: fl.name, data: String(rd.result).split(",")[1] || "" } })
+            .then(function () { go("payroll", "Payment Authorization signed. Your deposit account is on file."); })
+            .catch(function (e) { err.appendChild(errBox(e.message)); busy(sb, false, "Sign and save"); });
+        };
+        rd.readAsDataURL(fl);
+      });
+      c.push(h("div", { class: "lp-card" }, [h("h2", { text: "Deposit account" }),
+        h("div", { class: "lp-row" }, [field("holder", "Account holder name", "text"), field("bank", "Bank name", "text")]),
+        h("div", { class: "lp-row" }, [field("routing", "Routing number (9 digits)", "text", { inputmode: "numeric", maxlength: "9" }), h("div", {}, [h("label", { for: "lp-pa-type", text: "Account type" }), typeSel])]),
+        h("div", { class: "lp-row" }, [field("account", "Account number", "password", { inputmode: "numeric", maxlength: "17" }), field("account2", "Confirm account number", "text", { inputmode: "numeric", maxlength: "17" })]),
+        h("label", { for: "lp-pa-file", text: "Voided check or bank letter (PDF, JPG or PNG, 4 MB or less)" }), file]));
+      c.push(h("div", { class: "lp-card" }, [h("h2", { text: "Sign" }), h("div", { class: "lp-terms", text: d.consent_text }),
+        h("label", { class: "lp-check", for: "lp-pa-c" }, [consent, h("span", { text: "I consent to sign electronically and to receive this document electronically." })]),
+        h("label", { class: "lp-check", for: "lp-pa-r" }, [readCb, h("span", { text: "I have read this form in full." })]),
+        h("label", { for: "lp-pa-name", text: "Type your full legal name (" + d.profile_name + ")" }), nameIn,
+        h("div", { style: "margin-top:12px" }, [mT, h("label", { for: "lp-pa-m1", style: "display:inline;margin:0 16px 0 6px", text: "Use my typed name as my signature" }), mD, h("label", { for: "lp-pa-m2", style: "display:inline;margin:0 0 0 6px", text: "Draw my signature" })]),
+        padWrap, sb, err]));
+      portal("payroll", c);
+    }).catch(function (e) { tabError("payroll", e, function () { viewPayAuth(); }); });
   }
 
   // ----- Documents -----
@@ -658,10 +727,34 @@
       }
       if (d.status === "signed") {
         if (d.demo) { c.push(h("div", { class: "lp-card" }, [h("p", { text: "Signed. On a real account, Stripe's secure payment form appears here for " + money(d.due_today) + "." })])); portal("documents", c); return; }
-        var box = h("div", { class: "lp-checkout" });
-        c.push(h("div", { class: "lp-card" }, [h("h2", { text: "Pay " + money(d.due_today) + " to activate " + d.name }), h("p", { class: "lp-muted", text: "Your addendum is signed. Pay the state setup fee and the first additional monthly fee." }), box]));
-        portal("documents", c, "Addendum signed.");
-        mountCheckout(box, "/states/" + id + "/checkout");
+        api("GET", "/payment-methods").then(function (pmr) {
+          var cards = (pmr.methods || []).filter(function (m) { return m.type === "card"; });
+          var box = h("div", { class: "lp-checkout", style: cards.length ? "display:none" : "" });
+          var payCard = h("div", { class: "lp-card" }, [h("h2", { text: "Pay " + money(d.due_today) + " to activate " + d.name }), h("p", { class: "lp-muted", text: "Your addendum is signed. Pay the state setup fee and the first additional monthly fee." })]);
+          var perr = h("div"), chosen = null;
+          if (cards.length) {
+            cards.forEach(function (m, i) {
+              var r = h("input", { type: "radio", name: "lp-paycard", id: "lp-paycard-" + i, checked: (m.default || (i === 0 && !cards.some(function (x) { return x.default; }))) ? "checked" : null });
+              if (r.checked) chosen = m.id;
+              r.addEventListener("change", function () { chosen = m.id; });
+              payCard.appendChild(h("label", { class: "lp-check", for: "lp-paycard-" + i }, [r, h("span", { text: (m.brand.charAt(0).toUpperCase() + m.brand.slice(1)) + " ending in " + m.last4 + " (expires " + m.exp + ")" + (m.default ? " — used for your monthly fees" : "") })]));
+            });
+            var payBtn = h("button", { class: "lp-btn", type: "button", text: "Pay " + money(d.due_today) + " with this card" });
+            payBtn.addEventListener("click", function () {
+              perr.innerHTML = ""; if (!chosen) return perr.appendChild(errBox("Choose a card."));
+              busy(payBtn, true, "Pay " + money(d.due_today) + " with this card");
+              api("POST", "/states/" + id + "/pay-saved", { payment_method: chosen }).then(function () { go("documents", "Payment received. " + d.name + " is added to your account."); })
+                .catch(function (e) { perr.appendChild(errBox(e.message)); busy(payBtn, false, "Pay " + money(d.due_today) + " with this card"); });
+            });
+            var other = h("button", { class: "lp-btn lp-sec", type: "button", text: "Pay with a different card" });
+            other.addEventListener("click", function () { other.style.display = "none"; box.style.display = ""; mountCheckout(box, "/states/" + id + "/checkout"); });
+            payCard.appendChild(payBtn); payCard.appendChild(other); payCard.appendChild(perr);
+          }
+          payCard.appendChild(box);
+          c.push(payCard);
+          portal("documents", c, "Addendum signed.");
+          if (!cards.length) mountCheckout(box, "/states/" + id + "/checkout");
+        }).catch(function (e) { tabError("documents", e, function () { viewStateSign(id); }); });
         return;
       }
       c.push(h("div", { class: "lp-card" }, [h("p", { text: "This addendum is signed and paid." }), h("button", { class: "lp-link", type: "button", text: "View signed PDF", onclick: function () { openPdf("/states/" + id + "/pdf"); } })]));
@@ -732,7 +825,7 @@
   function logout() {
     destroyCheckout();
     setDemoPaid(false);
-    api("POST", "/logout").catch(function () {}).then(function () { setTok(null); viewLogin("You are logged out."); });
+    api("POST", "/logout").catch(function () {}).then(function () { ME = null; viewLogin("You are logged out."); });
   }
 
 
@@ -766,8 +859,7 @@
   // ---------- documents: read + sign ----------
   function openPdf(path) {
     var w = window.open("", "_blank");
-    var headers = {}; var t = getTok(); if (t) headers.Authorization = "Bearer " + t;
-    fetch(API + path, { headers: headers }).then(function (r) { if (!r.ok) throw new Error("Could not open the file."); return r.blob(); })
+    fetch(API + path, { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw new Error("Could not open the file."); return r.blob(); })
       .then(function (b) { var u = URL.createObjectURL(b); if (w) w.location = u; else location.href = u; })
       .catch(function (e) { if (w) w.close(); alert(e.message); });
   }
@@ -886,7 +978,6 @@
       if (p.get("reset")) return viewReset(p.get("reset"));
       if (p.get("checkout")) {
         var sid = p.get("checkout"); cleanUrl(["checkout"]);
-        if (!getTok()) return viewLogin("Payment submitted. Log in to see your account.");
         loading("Confirming your payment…");
         return api("POST", "/checkout/complete", { session_id: sid }).then(function (r) {
           viewAccount(r.needs_payment ? "Your payment is processing. Bank payments can take a few business days to clear." : "Payment received. Welcome aboard!");
@@ -894,7 +985,6 @@
       }
       if (p.get("statepay")) {
         var spid = p.get("statepay"); cleanUrl(["statepay"]);
-        if (!getTok()) return viewLogin("Payment submitted. Log in to see your account.");
         loading("Confirming your payment…");
         return api("POST", "/states/complete", { session_id: spid }).then(function (r) {
           location.hash = "#/documents";
@@ -903,12 +993,11 @@
       }
       if (p.get("pm")) {
         var pid = p.get("pm"); cleanUrl(["pm"]);
-        if (!getTok()) return viewLogin();
         loading("Saving your payment method…");
         return api("POST", "/payment-method/complete", { session_id: pid }).then(function () { viewAccount("Your payment method was updated."); })
           .catch(function (e) { viewAccount(); });
       }
-      return getTok() ? viewAccount() : viewLogin();
+      return viewAccount();
     }).catch(function () {
       shell(h("div", { class: "lp-card" }, [errBox("The portal could not reach the server. Refresh the page in a minute."), h("button", { class: "lp-btn", onclick: boot, text: "Try again" })]));
     });

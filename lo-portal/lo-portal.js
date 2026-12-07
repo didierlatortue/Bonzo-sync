@@ -22,6 +22,7 @@ import fetch from "node-fetch";
 import { mountLoSign, SIGN_KEYS, listDocs } from "./lo-sign.js";
 import { mountLoOps } from "./lo-ops.js";
 import { createAdminAuth } from "./lo-admin-auth.js";
+import { mountPayAuth } from "./lo-payauth.js";
 
 const STRIPE_API_VERSION = "2024-06-20";
 const AGREEMENT_VERSION = "2026-10-07";
@@ -299,9 +300,17 @@ export function mountLoPortal(app, deps) {
     await pool.query("INSERT INTO lo_sessions(token_hash, lo_user_id, expires_at) VALUES($1,$2, now() + ($3 || ' days')::interval)", [sha256(tok), userId, String(SESSION_DAYS)]);
     return tok;
   }
+  // LO sessions live in an HttpOnly cookie (nothing is kept in browser storage).
+  const LO_COOKIE = "thl_lo";
+  function loCookie(req) {
+    for (const part of String(req.headers.cookie || "").split(";")) { const i = part.indexOf("="); if (i > 0 && part.slice(0, i).trim() === LO_COOKIE) return decodeURIComponent(part.slice(i + 1).trim()); }
+    return "";
+  }
+  function setLoCookie(res, tok) {
+    res.append("Set-Cookie", LO_COOKIE + "=" + (tok ? encodeURIComponent(tok) : "") + "; Path=/lo-portal; HttpOnly; Secure; SameSite=Strict; Max-Age=" + (tok ? SESSION_DAYS * 86400 : 0));
+  }
   async function authUser(req) {
-    const h = String(req.headers.authorization || "");
-    const tok = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
+    const tok = loCookie(req);
     if (!tok) return null;
     const pool = await db();
     const { rows } = await pool.query(
@@ -580,7 +589,8 @@ export function mountLoPortal(app, deps) {
       if (cust.id) await stripe("POST", "/customers/" + cust.id, { metadata: { lo_user_id: String(u.id) } });
       const token = await createSession(u.id);
       if (!inv.demo) notifyOwner("New LO registered: " + first + " " + last, ["Name: " + first + " " + last, "Email: " + email, "Phone: " + phone, "NMLS: " + nmls, "Agreement accepted: v" + AGREEMENT_VERSION, "Next step for them: read and sign documents, upload W-9, then payment."]);
-      res.json({ ok: true, token });
+      setLoCookie(res, token);
+      res.json({ ok: true });
     } catch (e) {
       await pool.query("UPDATE lo_invites SET used_at=NULL, lo_user_id=NULL WHERE token_hash=$1", [inv.token_hash]).catch(() => {});
       throw e;
@@ -598,14 +608,16 @@ export function mountLoPortal(app, deps) {
     const u = rows[0];
     const ok = u && !u.disabled && (await verifyPassword(req.body && req.body.password, u.password_hash));
     if (!ok) return res.status(401).json({ ok: false, error: "Email or password is incorrect." });
-    res.json({ ok: true, token: await createSession(u.id) });
+    setLoCookie(res, await createSession(u.id));
+    res.json({ ok: true });
   }));
   app.post("/lo-portal/logout", wrap(async (req, res) => {
-    const h = String(req.headers.authorization || "");
-    if (h.startsWith("Bearer ")) {
+    const tok = loCookie(req);
+    if (tok) {
       const pool = await db();
-      await pool.query("DELETE FROM lo_sessions WHERE token_hash=$1", [sha256(h.slice(7).trim())]);
+      await pool.query("DELETE FROM lo_sessions WHERE token_hash=$1", [sha256(tok)]);
     }
+    setLoCookie(res, null);
     res.json({ ok: true });
   }));
 
@@ -653,7 +665,8 @@ export function mountLoPortal(app, deps) {
     if (!rows[0]) throw Object.assign(new Error("This reset link is invalid or expired. Request a new one."), { status: 400 });
     await pool.query("UPDATE lo_users SET password_hash=$2, updated_at=now() WHERE id=$1", [rows[0].lo_user_id, await hashPassword(req.body.password)]);
     await pool.query("DELETE FROM lo_sessions WHERE lo_user_id=$1", [rows[0].lo_user_id]);
-    res.json({ ok: true, token: await createSession(rows[0].lo_user_id) });
+    setLoCookie(res, await createSession(rows[0].lo_user_id));
+    res.json({ ok: true });
   }));
 
   // ---------- account ----------
@@ -832,6 +845,45 @@ export function mountLoPortal(app, deps) {
     const { session } = await finishCheckoutSession(String((req.body && req.body.session_id) || ""), u.id);
     if (session.status !== "complete") return res.status(400).json({ ok: false, error: "The payment method was not saved. Try again." });
     notifyOwner("LO updated payment method: " + u.first_name + " " + u.last_name, ["Email: " + u.email]);
+    res.json({ ok: true });
+  }));
+
+  // ---------- saved payment methods (kept by Stripe on the LO's customer record) ----------
+  async function savedMethods(u) {
+    const cust = await stripe("GET", "/customers/" + u.stripe_customer_id, {});
+    let def = cust.invoice_settings && cust.invoice_settings.default_payment_method;
+    if (u.subscription_id) {
+      const sub = await stripe("GET", "/subscriptions/" + u.subscription_id, {}).catch(() => null);
+      if (sub && sub.default_payment_method) def = typeof sub.default_payment_method === "string" ? sub.default_payment_method : sub.default_payment_method.id;
+    }
+    const list = await stripe("GET", "/customers/" + u.stripe_customer_id + "/payment_methods", { limit: 20 });
+    return { def, items: (list.data || []).filter((pm) => pm.type === "card" || pm.type === "us_bank_account").map((pm) => pm.type === "card"
+      ? { id: pm.id, type: "card", brand: pm.card.brand, last4: pm.card.last4, exp: String(pm.card.exp_month).padStart(2, "0") + "/" + String(pm.card.exp_year).slice(-2), default: pm.id === def }
+      : { id: pm.id, type: "bank", bank: pm.us_bank_account.bank_name, last4: pm.us_bank_account.last4, default: pm.id === def }) };
+  }
+  app.get("/lo-portal/payment-methods", requireUser(async (req, res, u) => {
+    if (u.demo || !u.stripe_customer_id) return res.json({ ok: true, methods: [] });
+    const m = await savedMethods(u);
+    res.json({ ok: true, methods: m.items });
+  }));
+  app.post("/lo-portal/payment-methods/default", json, requireUser(async (req, res, u) => {
+    if (!u.stripe_customer_id) throw Object.assign(new Error("No billing account yet."), { status: 400 });
+    const id = String((req.body || {}).id || "");
+    const m = await savedMethods(u);
+    if (!m.items.some((x) => x.id === id)) throw Object.assign(new Error("That payment method is not on your account."), { status: 400 });
+    await stripe("POST", "/customers/" + u.stripe_customer_id, { invoice_settings: { default_payment_method: id } });
+    if (u.subscription_id) await stripe("POST", "/subscriptions/" + u.subscription_id, { default_payment_method: id });
+    notifyOwner("LO changed the payment method used for fees: " + u.first_name + " " + u.last_name, ["Email: " + u.email]);
+    res.json({ ok: true });
+  }));
+  app.post("/lo-portal/payment-methods/remove", json, requireUser(async (req, res, u) => {
+    if (!u.stripe_customer_id) throw Object.assign(new Error("No billing account yet."), { status: 400 });
+    const id = String((req.body || {}).id || "");
+    const m = await savedMethods(u);
+    const pm = m.items.find((x) => x.id === id);
+    if (!pm) throw Object.assign(new Error("That payment method is not on your account."), { status: 400 });
+    if (pm.default) throw Object.assign(new Error("This is the payment method used for your monthly fee. Choose another one first, then remove this one."), { status: 400 });
+    await stripe("POST", "/payment_methods/" + id + "/detach", {});
     res.json({ ok: true });
   }));
 
@@ -1159,7 +1211,7 @@ export function mountLoPortal(app, deps) {
         else billing = "left active in Stripe";
       } else billing = "already ended";
     }
-    const tablesToClear = ["lo_sessions", "lo_password_resets", "lo_signatures", "lo_w9", "lo_loans", "lo_bonuses", "lo_adjustments", "lo_payouts", "lo_handbook_acks", "lo_states", "lo_uploads"];
+    const tablesToClear = ["lo_payauth", "lo_sessions", "lo_password_resets", "lo_signatures", "lo_w9", "lo_loans", "lo_bonuses", "lo_adjustments", "lo_payouts", "lo_handbook_acks", "lo_states", "lo_uploads"];
     const removed = {};
     for (const t of tablesToClear) {
       try { const r = await pool.query("DELETE FROM " + t + " WHERE lo_user_id=$1", [u.id]); removed[t] = r.rowCount; }
@@ -1174,5 +1226,6 @@ export function mountLoPortal(app, deps) {
   Object.assign(ctxSign, { app, db, requireUser, wrap, adminWrap, bigJson, json, notifyOwner, getPrice, log, stripeMode, stripe, getConfig, setConfig, portalUrl, sendMail, mailConfigured });
   mountLoSign(ctxSign);
   mountLoOps(ctxSign);
+  mountPayAuth(ctxSign);
   log("LO portal mounted; mode=" + stripeMode() + "; stripe key " + (process.env.STRIPE_SECRET_KEY ? "set" : "MISSING"));
 }

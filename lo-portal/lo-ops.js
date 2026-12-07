@@ -222,6 +222,7 @@ export function mountLoOps(ctx) {
     const states = await statesFor(pool, u.id);
     const ack = await ackOf(pool, u.id);
     const todos = [];
+    if (ctx.payauthStatus && !u.demo && !(await ctx.payauthStatus(u.id))) todos.push({ kind: "payauth", label: "Complete your Payment Authorization (deposit account)", tab: "payroll", tag: "Needed" });
     if (!ack) todos.push({ kind: "handbook", label: "Acknowledge handbook version " + HANDBOOK.version, tab: "handbook", tag: "Due" });
     for (const s of states) {
       if (s.status === "offered") todos.push({ kind: "state", id: s.id, label: "Sign the " + s.name + " addendum", tab: "documents", tag: "Signature" });
@@ -378,11 +379,14 @@ export function mountLoOps(ctx) {
   // Called from finishCheckoutSession (return page + webhook). Idempotent.
   ctx.onStateSession = async (s) => {
     if (!s.metadata || s.metadata.lo_kind !== "state" || s.payment_status !== "paid") return;
+    await markStatePaid(s.metadata.lo_state_id, s.metadata.lo_user_id, s.id);
+  };
+  async function markStatePaid(stateId, userId, ref) {
     const pool = await tables();
-    const { rows } = await pool.query("SELECT s.*, to_char(s.start_date,'YYYY-MM-DD') AS sd, u.subscription_id, u.first_name, u.last_name, u.email FROM lo_states s JOIN lo_users u ON u.id=s.lo_user_id WHERE s.id=$1 AND s.lo_user_id=$2", [s.metadata.lo_state_id, s.metadata.lo_user_id]);
+    const { rows } = await pool.query("SELECT s.*, to_char(s.start_date,'YYYY-MM-DD') AS sd, u.subscription_id, u.first_name, u.last_name, u.email FROM lo_states s JOIN lo_users u ON u.id=s.lo_user_id WHERE s.id=$1 AND s.lo_user_id=$2", [stateId, userId]);
     const a = rows[0];
     if (!a || a.status === "paid") return;
-    const claim = await pool.query("UPDATE lo_states SET status='paid', paid_at=now(), checkout_session_id=$2, updated_at=now() WHERE id=$1 AND status='signed' RETURNING id", [a.id, s.id]);
+    const claim = await pool.query("UPDATE lo_states SET status='paid', paid_at=now(), checkout_session_id=$2, updated_at=now() WHERE id=$1 AND status='signed' RETURNING id", [a.id, ref]);
     if (!claim.rowCount) return;
     if (Number(a.monthly_fee_cents) > 0 && a.subscription_id) {
       try {
@@ -398,7 +402,39 @@ export function mountLoOps(ctx) {
       }
     }
     notifyOwner("LO paid for " + (US_STATES[a.state] || a.state) + ": " + a.first_name + " " + a.last_name, ["Email: " + a.email, "Paid today: " + usd(Number(a.setup_fee_cents) + Number(a.monthly_fee_cents)), "Monthly from next 1st: " + usd(a.monthly_fee_cents), "Start date: " + longDate(a.sd)]);
-  };
+  }
+  // Pay the state setup fee + first state monthly fee with a card already saved in Stripe (charged as one invoice).
+  const paying = new Set();
+  app.post("/lo-portal/states/:id/pay-saved", json, requireUser(async (req, res, u) => {
+    const pool = await tables();
+    const a = await stateRow(pool, u.id, req.params.id);
+    if (u.demo) throw bad("Demo accounts do not take payment.");
+    if (a.status !== "signed") throw bad(a.status === "paid" ? "This state is already paid." : "Sign the addendum first.");
+    if (!u.stripe_customer_id || !u.subscription_id) throw bad("Your platform subscription must be active before adding a state.");
+    const pmId = String((req.body || {}).payment_method || "");
+    const pm = await stripe("GET", "/payment_methods/" + encodeURIComponent(pmId), {}).catch(() => null);
+    if (!pm || pm.customer !== u.stripe_customer_id || pm.type !== "card") throw bad("Choose one of your saved cards.");
+    if (paying.has(String(a.id))) throw bad("This payment is already being processed.");
+    paying.add(String(a.id));
+    const st = US_STATES[a.state];
+    let inv = null;
+    try {
+      inv = await stripe("POST", "/invoices", { customer: u.stripe_customer_id, collection_method: "charge_automatically", auto_advance: "false", pending_invoice_items_behavior: "exclude",
+        description: st + " additional state (Exhibit D)", metadata: { lo_user_id: String(u.id), lo_kind: "state", lo_state_id: String(a.id) } }, "lo-state-inv-" + a.id + "-" + Date.now());
+      await stripe("POST", "/invoiceitems", { customer: u.stripe_customer_id, invoice: inv.id, amount: Number(a.setup_fee_cents), currency: "usd", description: st + " state setup fee (one time)" });
+      if (Number(a.monthly_fee_cents) > 0) await stripe("POST", "/invoiceitems", { customer: u.stripe_customer_id, invoice: inv.id, amount: Number(a.monthly_fee_cents), currency: "usd", description: st + " additional monthly fee — first month" });
+      await stripe("POST", "/invoices/" + inv.id + "/finalize", { auto_advance: "false" });
+      const paid = await stripe("POST", "/invoices/" + inv.id + "/pay", { payment_method: pmId });
+      if (paid.status !== "paid") throw bad("The card was not charged. Try another card.");
+      await markStatePaid(a.id, u.id, inv.id);
+      res.json({ ok: true });
+    } catch (e) {
+      if (inv && inv.id) await stripe("POST", "/invoices/" + inv.id + "/void", {}).catch(() => {});
+      log("state saved-card payment failed", a.id, e.message);
+      const msg = /authenticat/i.test(e.message) ? "Your bank needs to confirm this payment. Use \"Pay with a different card\" and enter the card there." : (e.status === 400 && e.stripe ? "The card was declined: " + e.message : e.message);
+      throw Object.assign(new Error(msg), { status: 400 });
+    } finally { paying.delete(String(a.id)); }
+  }));
   app.post("/lo-portal/states/complete", json, requireUser(async (req, res, u) => {
     const s = await stripe("GET", "/checkout/sessions/" + encodeURIComponent(String((req.body || {}).session_id || "")), {});
     if (!s.metadata || String(s.metadata.lo_user_id) !== String(u.id) || s.metadata.lo_kind !== "state") throw bad("Session does not belong to this account.");
