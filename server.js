@@ -3883,6 +3883,7 @@ const PLAID_TRIGGER_STAGE_ID = Number(process.env.PLAID_TRIGGER_STAGE_ID || 4952
 const PLAID_TASK_ASSIGNEE_ID = Number(process.env.PLAID_TASK_ASSIGNEE_ID || 94679);
 const PLAID_LINK_DAYS = 7;
 const PLAID_STATEMENT_MONTHS = 12;
+const PLAID_MULTI_BANK = process.env.PLAID_MULTI_BANK !== "0";
 const _plaidInFlight = new Set();
 
 function plaidConfigured() {
@@ -4019,7 +4020,7 @@ async function plaidEnsureLinkForProspect(prospect, opts) {
     const end = _plaidEtDate(now);
     const startD = new Date(now.getTime()); startD.setFullYear(startD.getFullYear() - 1); startD.setDate(startD.getDate() + 1);
     const start = _plaidEtDate(startD);
-    const out = await plaidPost("/link/token/create", {
+    const baseReq = {
       client_name: "Turtur Home Loans",
       language: "en",
       country_codes: ["US"],
@@ -4028,7 +4029,21 @@ async function plaidEnsureLinkForProspect(prospect, opts) {
       statements: { start_date: start, end_date: end },
       webhook: plaidPublicBase() + "/plaid/webhook/" + process.env.PLAID_CODE,
       hosted_link: { url_lifetime_seconds: PLAID_LINK_DAYS * 86400 },
-    });
+    };
+    // COWORK 2026-12-09: multi-bank (Plaid Multi-Item Link). Falls back to single-bank if Plaid rejects it.
+    let multiBank = false, out = null;
+    if (PLAID_MULTI_BANK) {
+      const uc = await plaidPost("/user/create", { client_user_id: "bonzo-" + pid + "-" + now.getTime() });
+      const uid = uc.ok && uc.json ? (uc.json.user_id || null) : null;
+      const utok = uc.ok && uc.json ? (uc.json.user_token || null) : null;
+      if (uid || utok) {
+        const mreq = Object.assign({}, baseReq, { enable_multi_item_link: true }, uid ? { user_id: uid } : { user_token: utok });
+        out = await plaidPost("/link/token/create", mreq);
+        if (out.ok && out.json && out.json.hosted_link_url) multiBank = true;
+        else console.warn("[plaid] multi-bank link rejected for " + pid + " - falling back to single-bank: " + JSON.stringify(out.json || out.text).slice(0, 300));
+      } else console.warn("[plaid] /user/create failed for " + pid + " - falling back to single-bank");
+    }
+    if (!multiBank) out = await plaidPost("/link/token/create", baseReq);
     if (!out.ok || !out.json || !out.json.hosted_link_url) return { ok: false, reason: "link_create_failed", status: out.status, error: out.json || out.text };
     const expires = out.json.expiration ? new Date(out.json.expiration) : new Date(now.getTime() + PLAID_LINK_DAYS * 86400000);
     await pool.query("INSERT INTO plaid_links(link_token, prospect_id, hosted_link_url, expires_at) VALUES($1,$2,$3,$4) ON CONFLICT (link_token) DO NOTHING",
@@ -4036,10 +4051,11 @@ async function plaidEnsureLinkForProspect(prospect, opts) {
     const name = _plaidName(prospect);
     const html = "<p><strong>Plaid bank statement link for " + _plaidEsc(name) + "</strong></p>" +
       "<p>" + _plaidEsc(out.json.hosted_link_url) + "</p>" +
-      "<p>12 months of statements (" + start + " to " + end + "). Link expires " + _plaidEsc(_plaidEtLong(expires)) + ". Copy and send to the borrower.</p>";
+      "<p>12 months of statements (" + start + " to " + end + "). Link expires " + _plaidEsc(_plaidEtLong(expires)) + ". Copy and send to the borrower.</p>" +
+      "<p>" + (multiBank ? "Multi-bank: ON - the borrower can connect more than one bank from this link." : "Multi-bank: OFF - one bank per link.") + "</p>";
     await _plaidBonzoNote(pid, html, true);
     console.log("[plaid] link created for prospect " + pid + " expires " + expires.toISOString());
-    return { ok: true, reason: "created", url: out.json.hosted_link_url, expires_at: expires };
+    return { ok: true, reason: "created", url: out.json.hosted_link_url, expires_at: expires, multi_bank: multiBank };
   } catch (e) {
     console.error("[plaid] ensureLink error for " + pid + ":", e && e.stack || e);
     return { ok: false, reason: "exception", error: String(e && e.message || e) };
@@ -4191,7 +4207,7 @@ app.post("/plaid/link/:code", express.json({ limit: "16kb" }), async (req, res) 
 });
 app.get("/plaid/status/:code", async (req, res) => {
   if (!process.env.PLAID_CODE || req.params.code !== process.env.PLAID_CODE) return res.status(401).send("Unauthorized");
-  return res.json({ ok: true, configured: plaidConfigured(), env: process.env.PLAID_ENV || "production", has_client_id: !!process.env.PLAID_CLIENT_ID, has_secret: !!process.env.PLAID_SECRET, trigger_stage: PLAID_TRIGGER_STAGE_ID });
+  return res.json({ ok: true, configured: plaidConfigured(), env: process.env.PLAID_ENV || "production", has_client_id: !!process.env.PLAID_CLIENT_ID, has_secret: !!process.env.PLAID_SECRET, multi_bank: PLAID_MULTI_BANK, trigger_stage: PLAID_TRIGGER_STAGE_ID });
 });
 // === END PLAID STATEMENTS ===
 
