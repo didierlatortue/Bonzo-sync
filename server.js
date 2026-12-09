@@ -3963,6 +3963,12 @@ async function _plaidPool() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`);
     await pool.query("CREATE INDEX IF NOT EXISTS plaid_items_prospect_idx ON plaid_items(prospect_id)");
+    await pool.query(`CREATE TABLE IF NOT EXISTS plaid_short (
+      code TEXT PRIMARY KEY,
+      prospect_id TEXT NOT NULL,
+      link_token TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`);
     _plaidTablesReady = true;
   }
   return pool;
@@ -3999,6 +4005,26 @@ async function _plaidBonzoTask(prospectId, title, details) {
 function _plaidName(p) {
   const n = [p && p.first_name, p && p.last_name].filter(Boolean).join(" ").trim();
   return n || (p && (p.full_name || p.name)) || ("Prospect " + (p && p.id));
+}
+
+// COWORK 2026-12-09: short links  turturhomeloans.com/bankstatements/<INITIALS><N>  (WP redirects to bonzo-sync /bankstatements/<code>)
+const PLAID_SHORT_BASE = String(process.env.PLAID_SHORT_BASE || "https://turturhomeloans.com/bankstatements").replace(/\/+$/, "");
+function _plaidInitials(p) {
+  const f = String((p && p.first_name) || "").replace(/[^A-Za-z]/g, "").slice(0, 1);
+  const l = String((p && p.last_name) || "").replace(/[^A-Za-z]/g, "").slice(0, 1);
+  return ((f + l) || "BS").toUpperCase();
+}
+async function _plaidMakeShort(pool, prospect, pid, linkToken) {
+  const ex = await pool.query("SELECT code FROM plaid_short WHERE link_token=$1 LIMIT 1", [linkToken]);
+  if (ex.rows.length) return ex.rows[0].code;
+  const ini = _plaidInitials(prospect);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const r = await pool.query("SELECT COALESCE(MAX(CAST(SUBSTRING(code FROM $2) AS INTEGER)),0) AS n FROM plaid_short WHERE code ~ $1", ["^" + ini + "[0-9]+$", "^" + ini + "([0-9]+)$"]);
+    const code = ini + (Number(r.rows[0].n) + 1);
+    const ins = await pool.query("INSERT INTO plaid_short(code, prospect_id, link_token) VALUES($1,$2,$3) ON CONFLICT (code) DO NOTHING RETURNING code", [code, pid, linkToken]);
+    if (ins.rows.length) return code;
+  }
+  return null;
 }
 
 // Step 1 — create (or reuse) the borrower's Plaid link and pin it to the Bonzo record
@@ -4050,13 +4076,16 @@ async function plaidEnsureLinkForProspect(prospect, opts) {
     await pool.query("INSERT INTO plaid_links(link_token, prospect_id, hosted_link_url, expires_at) VALUES($1,$2,$3,$4) ON CONFLICT (link_token) DO NOTHING",
       [out.json.link_token, pid, out.json.hosted_link_url, expires]);
     const name = _plaidName(prospect);
+    let shortCode = null;
+    try { shortCode = await _plaidMakeShort(pool, prospect, pid, out.json.link_token); } catch (e) { console.warn("[plaid] short code failed for " + pid + ": " + (e && e.message)); }
+    const shortUrl = shortCode ? PLAID_SHORT_BASE + "/" + shortCode : null;
     const html = "<p><strong>Plaid bank statement link for " + _plaidEsc(name) + "</strong></p>" +
-      "<p>" + _plaidEsc(out.json.hosted_link_url) + "</p>" +
+      (shortUrl ? "<p>Send this: " + _plaidEsc(shortUrl) + "</p><p>Plaid address it opens: " + _plaidEsc(out.json.hosted_link_url) + "</p>" : "<p>" + _plaidEsc(out.json.hosted_link_url) + "</p>") +
       "<p>12 months of statements (" + start + " to " + end + "). Link expires " + _plaidEsc(_plaidEtLong(expires)) + ". Copy and send to the borrower.</p>" +
       "<p>" + (multiBank ? "Multi-bank: ON - the borrower can connect more than one bank from this link." : "Multi-bank: OFF - one bank per link.") + "</p>";
     await _plaidBonzoNote(pid, html, true);
     console.log("[plaid] link created for prospect " + pid + " expires " + expires.toISOString());
-    return { ok: true, reason: "created", url: out.json.hosted_link_url, expires_at: expires, multi_bank: multiBank };
+    return { ok: true, reason: "created", url: out.json.hosted_link_url, expires_at: expires, multi_bank: multiBank, short_url: shortUrl };
   } catch (e) {
     console.error("[plaid] ensureLink error for " + pid + ":", e && e.stack || e);
     return { ok: false, reason: "exception", error: String(e && e.message || e) };
@@ -4205,6 +4234,37 @@ app.post("/plaid/link/:code", express.json({ limit: "16kb" }), async (req, res) 
   const g = await bonzoGetProspectById(pid);
   const out = await plaidEnsureLinkForProspect(g.ok && g.json ? g.json : { id: pid }, { force: !!(req.body && req.body.force) });
   return res.status(out.ok ? 200 : 500).json(Object.assign({}, out, { url: out.url ? "(in Bonzo note)" : undefined }));
+});
+// Short link target: WP turturhomeloans.com/bankstatements/<code> -> here -> 302 to the Plaid Hosted Link
+app.get("/bankstatements/:code", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const page = (msg) => res.status(200).type("html").send('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Turtur Home Loans</title></head><body style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:520px;margin:60px auto;padding:0 20px;color:#1d2b3a"><h2>Turtur Home Loans</h2><p>' + msg + '</p><p>Call or text 754-224-5704.</p></body></html>');
+  try {
+    const code = String(req.params.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!code) return page("This bank statement link is not valid.");
+    const pool = await _plaidPool();
+    const r = await pool.query("SELECT l.hosted_link_url, l.expires_at FROM plaid_short s JOIN plaid_links l ON l.link_token = s.link_token WHERE s.code=$1", [code]);
+    if (!r.rows.length) return page("This bank statement link is not valid.");
+    if (new Date(r.rows[0].expires_at) <= new Date()) return page("This bank statement link has expired. Please contact us for a new one.");
+    return res.redirect(302, r.rows[0].hosted_link_url);
+  } catch (e) {
+    console.error("[plaid] short link error:", e && e.stack || e);
+    return page("Something went wrong opening this link. Please contact us.");
+  }
+});
+// Add a short code to a prospect's newest unexpired link: POST /plaid/short/:code {prospect_id}
+app.post("/plaid/short/:code", express.json({ limit: "16kb" }), async (req, res) => {
+  if (!process.env.PLAID_CODE || req.params.code !== process.env.PLAID_CODE) return res.status(401).send("Unauthorized");
+  try {
+    const pid = String(req.body && req.body.prospect_id || "");
+    if (!pid) return res.status(400).json({ ok: false, error: "prospect_id required" });
+    const pool = await _plaidPool();
+    const l = await pool.query("SELECT link_token FROM plaid_links WHERE prospect_id=$1 AND expires_at > now() ORDER BY created_at DESC LIMIT 1", [pid]);
+    if (!l.rows.length) return res.status(404).json({ ok: false, error: "no live link" });
+    const g = await bonzoGetProspectById(pid);
+    const code = await _plaidMakeShort(pool, g.ok && g.json ? g.json : { id: pid }, pid, l.rows[0].link_token);
+    return res.json({ ok: !!code, short_url: code ? PLAID_SHORT_BASE + "/" + code : null });
+  } catch (e) { return res.status(500).json({ ok: false, error: String(e && e.message || e) }); }
 });
 app.get("/plaid/status/:code", async (req, res) => {
   if (!process.env.PLAID_CODE || req.params.code !== process.env.PLAID_CODE) return res.status(401).send("Unauthorized");
