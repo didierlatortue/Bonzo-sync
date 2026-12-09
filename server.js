@@ -4033,11 +4033,12 @@ async function plaidEnsureLinkForProspect(prospect, opts) {
     // COWORK 2026-12-09: multi-bank (Plaid Multi-Item Link). Falls back to single-bank if Plaid rejects it.
     let multiBank = false, out = null;
     if (PLAID_MULTI_BANK) {
-      const uc = await plaidPost("/user/create", { client_user_id: "bonzo-" + pid + "-" + now.getTime() });
+      const plaidCuid = "bonzo-" + pid + "-" + now.getTime();
+      const uc = await plaidPost("/user/create", { client_user_id: plaidCuid });
       const uid = uc.ok && uc.json ? (uc.json.user_id || null) : null;
       const utok = uc.ok && uc.json ? (uc.json.user_token || null) : null;
       if (uid || utok) {
-        const mreq = Object.assign({}, baseReq, { enable_multi_item_link: true }, uid ? { user_id: uid } : { user_token: utok });
+        const mreq = Object.assign({}, baseReq, { user: { client_user_id: plaidCuid }, enable_multi_item_link: true }, uid ? { user_id: uid } : { user_token: utok });
         out = await plaidPost("/link/token/create", mreq);
         if (out.ok && out.json && out.json.hosted_link_url) multiBank = true;
         else console.warn("[plaid] multi-bank link rejected for " + pid + " - falling back to single-bank: " + JSON.stringify(out.json || out.text).slice(0, 300));
